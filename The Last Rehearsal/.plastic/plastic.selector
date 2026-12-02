@@ -1,0 +1,4 @@
+repository "The Last Rehearsal@tj_m4usic@cloud.cn"
+  path "/"
+    br "/main"
+    co "/main"
