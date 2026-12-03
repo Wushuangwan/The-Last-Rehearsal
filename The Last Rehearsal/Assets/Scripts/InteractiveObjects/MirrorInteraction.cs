@@ -73,7 +73,7 @@ public class MirrorInteraction : MonoBehaviour
     {
         reflectionSprite.enabled = false;
 
-        yield return new WaitForSeconds(0.25f);
+        yield return new WaitForSeconds(0.5f);
 
         reflectionSprite.enabled = true;
     }
