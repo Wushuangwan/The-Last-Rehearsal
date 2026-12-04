@@ -113,4 +113,9 @@ public class RecordingHoldInteraction : MonoBehaviour
     {
         ReleaseHold();
     }
+    public void ReportMicrophoneNewAction()
+    {
+        bool accepted = LoopState.TryCompleteNewAction(ObjectId.Microphone);
+        Debug.Log($"麦克风完成上报：{accepted}，周目：{LoopState.CurrentLoop}，阶段：{LoopState.Phase}", this);
+    }
 }
