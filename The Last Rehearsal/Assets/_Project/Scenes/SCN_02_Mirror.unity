@@ -340,7 +340,7 @@ PrefabInstance:
       objectReference: {fileID: 869769523}
     - target: {fileID: -6131479702259843828, guid: f4a95dea152c9ce4d99cbc59c3daf92d, type: 3}
       propertyPath: currentLoop
-      value: 2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -6131479702259843828, guid: f4a95dea152c9ce4d99cbc59c3daf92d, type: 3}
       propertyPath: onMirrorText.m_PersistentCalls.m_Calls.Array.size
