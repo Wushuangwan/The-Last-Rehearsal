@@ -1,0 +1,142 @@
+[
+  {
+    "scene": "Assets/_Project/Scenes/SCN_01_StageWide.unity",
+    "source": "0631b8d262cb0153aab8df5a34aa024d.jpg",
+    "originalSize": [
+      1070,
+      502
+    ],
+    "crop": [
+      100,
+      135,
+      1010,
+      495
+    ],
+    "output": "Assets/_Project/Art/Backgrounds/ART_BG_Sketch_01_StageWide.png",
+    "size": [
+      1920,
+      1080
+    ],
+    "guid": "4345d63be6724d0a99802b5212a553a5"
+  },
+  {
+    "scene": "Assets/_Project/Scenes/SCN_02_Mirror.unity",
+    "source": "877c2accd6c18b0ea9449562f59dabb9.jpg",
+    "originalSize": [
+      1554,
+      1080
+    ],
+    "crop": [
+      65,
+      195,
+      1530,
+      810
+    ],
+    "output": "Assets/_Project/Art/Backgrounds/ART_BG_Sketch_02_Mirror.png",
+    "size": [
+      1920,
+      1080
+    ],
+    "guid": "3cbc8d534cd8459a8d48e2d9b6cf0e7f"
+  },
+  {
+    "scene": "Assets/_Project/Scenes/SCN_03_Script.unity",
+    "source": "9ecfc2abf67b006efb040986c4d5baa5.jpg",
+    "originalSize": [
+      1078,
+      345
+    ],
+    "crop": [
+      95,
+      20,
+      770,
+      335
+    ],
+    "output": "Assets/_Project/Art/Backgrounds/ART_BG_Sketch_03_Script.png",
+    "size": [
+      1920,
+      1080
+    ],
+    "guid": "a6bdda1e9d56485d8bc67484df33c32e"
+  },
+  {
+    "scene": "Assets/_Project/Scenes/SCN_04_Metronome.unity",
+    "source": "29ca8f63997bf2125ff9d45fd104fe7e.jpg",
+    "originalSize": [
+      1077,
+      391
+    ],
+    "crop": [
+      110,
+      25,
+      1020,
+      380
+    ],
+    "output": "Assets/_Project/Art/Backgrounds/ART_BG_Sketch_04_Metronome.png",
+    "size": [
+      1920,
+      1080
+    ],
+    "guid": "1c66b873fc594053a0a248b4ff6017a8"
+  },
+  {
+    "scene": "Assets/_Project/Scenes/SCN_05_Recording.unity",
+    "source": "eb34d65d3888d015046b5365262414f2.jpg",
+    "originalSize": [
+      1065,
+      331
+    ],
+    "crop": [
+      75,
+      10,
+      945,
+      325
+    ],
+    "output": "Assets/_Project/Art/Backgrounds/ART_BG_Sketch_05_Recording.png",
+    "size": [
+      1920,
+      1080
+    ],
+    "guid": "ebcc8055d18e4c67acd0b97c9b8d5e7a"
+  },
+  {
+    "scene": "Assets/_Project/Scenes/SCN_06_Lighting.unity",
+    "source": "43b8d6ed06b88d8aa70cb306084e25a0.jpg",
+    "originalSize": [
+      1549,
+      520
+    ],
+    "crop": [
+      345,
+      25,
+      1150,
+      520
+    ],
+    "output": "Assets/_Project/Art/Backgrounds/ART_BG_Sketch_06_Lighting.png",
+    "size": [
+      1920,
+      1080
+    ],
+    "guid": "8e859d01f0174da0ab304608b5205122"
+  },
+  {
+    "scene": "Assets/_Project/Scenes/SCN_07_StageClose.unity",
+    "source": "cf056f13b5bbb6ed7864bdc0e59cc1fa.jpg",
+    "originalSize": [
+      1548,
+      426
+    ],
+    "crop": [
+      410,
+      20,
+      1430,
+      420
+    ],
+    "output": "Assets/_Project/Art/Backgrounds/ART_BG_Sketch_07_StageClose.png",
+    "size": [
+      1920,
+      1080
+    ],
+    "guid": "6fa591925bf6440cbd54e67b171d813b"
+  }
+]

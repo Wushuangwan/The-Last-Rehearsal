@@ -6,6 +6,24 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 2cda990e2423bbf4892e6590ba056729
+    path: Assets/_Project/Scenes/SCN_01_StageWide.unity
+    guid: ddfa2955782284c4f90ac70399dfc75a
+  - enabled: 1
+    path: Assets/_Project/Scenes/SCN_02_Mirror.unity
+    guid: 0335312afd818ec468d09394984c3535
+  - enabled: 1
+    path: Assets/_Project/Scenes/SCN_03_Script.unity
+    guid: d8429a480c718664ebc1aafecbe09c13
+  - enabled: 1
+    path: Assets/_Project/Scenes/SCN_04_Metronome.unity
+    guid: abdc093effc86494db3f45fda9a315e9
+  - enabled: 1
+    path: Assets/_Project/Scenes/SCN_05_Recording.unity
+    guid: 347dee531f81e9b43be3def99a48d425
+  - enabled: 1
+    path: Assets/_Project/Scenes/SCN_06_Lighting.unity
+    guid: a6b038de2b216ff4abfe75d0066f8f72
+  - enabled: 1
+    path: Assets/_Project/Scenes/SCN_07_StageClose.unity
+    guid: ede2a7343af9c8a47b4e03e1026307ab
   m_configObjects: {}
