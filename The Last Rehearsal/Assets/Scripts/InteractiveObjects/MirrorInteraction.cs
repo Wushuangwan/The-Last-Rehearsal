@@ -1,4 +1,4 @@
-
+using UnityEngine.Events;
 using UnityEngine;
 using System.Collections;
 
@@ -7,24 +7,53 @@ public class MirrorInteraction : MonoBehaviour
     [Header("周目设置")]
     public int currentLoop = 1;
 
-    [Header("第一周目：镜子反馈")]
-    public Animator characterAnimator;
-    public string straightenTrigger = "Straighten";
+    [Header("第一周目：主角与倒影")]
+    [SerializeField] private SpriteRenderer characterSprite;
     public SpriteRenderer reflectionSprite;
-    public GameObject[] reflectionTrails;
+
+    [SerializeField] private Sprite[] characterFrames = new Sprite[3];
+    [SerializeField] private Sprite[] reflectionFrames = new Sprite[3];
+    [SerializeField] private float[] reflectionDelays = { 0.3f, 0.6f, 0.9f };
+
+    [SerializeField] private GameObject finalTrail;
+
+    [Header("第一周目：反馈事件")]
+    [SerializeField] private UnityEvent<string> onMirrorText;
+    [SerializeField] private UnityEvent onOldActionCompleted;
+
+    private static readonly string[] MirrorLines =
+    {
+    "先冷静下来。",
+    "刚才只是没准备好。",
+    "再检查一遍，就不会出错了。"
+};
+
+    private int completedClicks;
 
     [Header("第二周目：拖动镜面")]
     public Transform reflectionView;
     public float dragDistance = 3f;
+    [SerializeField] private UnityEvent onMirrorNewActionCompleted;
+
+    private Vector3 reflectionStartPosition;
+    private bool mirrorDragCompleted;
+    private bool hasShownMirrorDragIntro;
 
     private bool isDragging = false;
     private Vector3 dragStartMouse;
     private Vector3 dragStartPosition;
-    private int trailIndex = 0;
     private Coroutine reflectionCoroutine;
+    private void Start()
+    {
+        if (reflectionView != null)
+        {
+            reflectionStartPosition = reflectionView.position;
+        }
+    }
 
     private void OnMouseDown()
     {
+        Debug.Log($"收到镜子点击，当前周目：{currentLoop}", this);
         if (currentLoop == 1)
         {
             FirstLoopInteraction();
@@ -38,50 +67,60 @@ public class MirrorInteraction : MonoBehaviour
     // 第一周目：点击镜子
     private void FirstLoopInteraction()
     {
-        if (characterAnimator != null)
+        // 等本轮倒影跟上后，才接受下一次点击。
+        if (reflectionCoroutine != null || completedClicks >= MirrorLines.Length)
         {
-            characterAnimator.SetTrigger(straightenTrigger);
+            return;
         }
 
-        if (reflectionSprite != null)
-        {
-            if (reflectionCoroutine != null)
-            {
-                StopCoroutine(reflectionCoroutine);
-            }
+        int step = completedClicks;
 
-            reflectionCoroutine = StartCoroutine(DelayedReflection());
+        if (characterSprite == null || reflectionSprite == null ||
+            step >= characterFrames.Length || characterFrames[step] == null ||
+            step >= reflectionFrames.Length || reflectionFrames[step] == null ||
+            step >= reflectionDelays.Length)
+        {
+            Debug.LogWarning($"请检查镜子第 {step + 1} 次交互的图片和延迟设置。", this);
+            return;
         }
 
-        // 依次显示倒影残影
-        if (reflectionTrails != null &&
-            trailIndex < reflectionTrails.Length)
-        {
-            GameObject trail = reflectionTrails[trailIndex];
-
-            if (trail != null)
-            {
-                trail.SetActive(true);
-            }
-
-            trailIndex++;
-        }
+        // 主角先换图，镜中的倒影继续显示上一帧。
+        characterSprite.sprite = characterFrames[step];
+        reflectionCoroutine = StartCoroutine(DelayedReflection(step));
     }
 
-    // 倒影延迟半拍出现
-    private IEnumerator DelayedReflection()
+    private IEnumerator DelayedReflection(int step)
     {
-        reflectionSprite.enabled = false;
+        yield return new WaitForSeconds(Mathf.Max(0f, reflectionDelays[step]));
 
-        yield return new WaitForSeconds(0.5f);
+        reflectionSprite.sprite = reflectionFrames[step];
+        completedClicks++;
 
-        reflectionSprite.enabled = true;
+        if (completedClicks == MirrorLines.Length && finalTrail != null)
+        {
+            finalTrail.SetActive(true);
+        }
+
+        reflectionCoroutine = null;
+        onMirrorText?.Invoke(MirrorLines[step]);
+        onOldActionCompleted?.Invoke();
+    }
+
+    private void OnDisable()
+    {
+        if (reflectionCoroutine != null)
+        {
+            StopCoroutine(reflectionCoroutine);
+            reflectionCoroutine = null;
+        }
+
+        isDragging = false;
     }
 
     // 第二周目：开始拖动
     private void StartDragging()
     {
-        if (reflectionView == null)
+        if (reflectionView == null || mirrorDragCompleted)
         {
             return;
         }
@@ -107,17 +146,38 @@ public class MirrorInteraction : MonoBehaviour
         newPosition.x += offsetX;
 
         newPosition.x = Mathf.Clamp(
-            newPosition.x,
-            dragStartPosition.x - dragDistance,
-            dragStartPosition.x
-        );
-
+        newPosition.x,
+        reflectionStartPosition.x - dragDistance,
+        reflectionStartPosition.x
+);
+        if (!hasShownMirrorDragIntro && newPosition.x < dragStartPosition.x)
+        {
+            hasShownMirrorDragIntro = true;
+            onMirrorText?.Invoke("我一直盯着自己的表情。");
+        }
         reflectionView.position = newPosition;
     }
 
     private void OnMouseUp()
     {
+        bool wasDragging = isDragging;
         isDragging = false;
+
+        if (!wasDragging || currentLoop != 2 || reflectionView == null)
+        {
+            return;
+        }
+
+        float targetX = reflectionStartPosition.x - dragDistance;
+
+        if (reflectionView.position.x > targetX + 0.01f)
+        {
+            return;
+        }
+
+        mirrorDragCompleted = true;
+        onMirrorText?.Invoke("可演出不只有我站着的这一小块地方。");
+        onMirrorNewActionCompleted?.Invoke();
     }
 
     private Vector3 GetMouseWorldPosition()

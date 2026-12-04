@@ -117,6 +117,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9055980850132415553}
+  - {fileID: 5572594088673887512}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &1518785790994289637
@@ -229,13 +230,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   currentLoop: 1
-  characterAnimator: {fileID: 0}
-  straightenTrigger: Straighten
+  characterSprite: {fileID: 7494105538935434081, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
   reflectionSprite: {fileID: 8789954416696122203}
-  reflectionTrails:
-  - {fileID: 5269530287776981031}
-  - {fileID: 6149858962942500467}
-  - {fileID: 1465701311420958164}
+  characterFrames:
+  - {fileID: -2413806693520163455, guid: c28ad7a88cbe94b4abc66ad6f3116eef, type: 3}
+  - {fileID: 3625043607559282579, guid: 43243532fea8f294ca089efea7edfe30, type: 3}
+  - {fileID: 7482667652216324306, guid: 69fe98c8a7eab8547941d7aa648772e0, type: 3}
+  reflectionFrames:
+  - {fileID: -2413806693520163455, guid: c28ad7a88cbe94b4abc66ad6f3116eef, type: 3}
+  - {fileID: 3625043607559282579, guid: 43243532fea8f294ca089efea7edfe30, type: 3}
+  - {fileID: 7482667652216324306, guid: 69fe98c8a7eab8547941d7aa648772e0, type: 3}
+  reflectionDelays:
+  - 0.3
+  - 0.6
+  - 0.9
+  finalTrail: {fileID: 0}
+  onMirrorText:
+    m_PersistentCalls:
+      m_Calls: []
+  onOldActionCompleted:
+    m_PersistentCalls:
+      m_Calls: []
   reflectionView: {fileID: 9055980850132415553}
   dragDistance: 3
 --- !u!1 &5269530287776981031
@@ -525,3 +540,65 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!1001 &1393467638947440033
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 9088724108013199854}
+    m_Modifications:
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8303067573144343860, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+      propertyPath: m_Name
+      value: Character Sprite
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+--- !u!4 &5572594088673887512 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6774332632754790585, guid: 830901ef61d52b74b8255d370e79aad7, type: 3}
+  m_PrefabInstance: {fileID: 1393467638947440033}
+  m_PrefabAsset: {fileID: 0}
