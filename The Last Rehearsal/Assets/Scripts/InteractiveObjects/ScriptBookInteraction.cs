@@ -52,6 +52,7 @@ public class ScriptBookInteraction : MonoBehaviour
 
         visibleLayers++;
         totalMarks++;
+        LoopState.RegisterOldAction(ObjectId.Script);
         RefreshHighlights();
 
         if (thoughtText != null && totalMarks <= Thoughts.Length)

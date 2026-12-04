@@ -64,6 +64,7 @@ public class MirrorInteraction : MonoBehaviour
         }
     }
 
+
     // 第一周目：点击镜子
     private void FirstLoopInteraction()
     {
@@ -183,11 +184,13 @@ public class MirrorInteraction : MonoBehaviour
     private Vector3 GetMouseWorldPosition()
     {
         Vector3 mousePosition = Input.mousePosition;
-        mousePosition.z = Mathf.Abs(
-            Camera.main.transform.position.z
-        );
+        mousePosition.z = Mathf.Abs(Camera.main.transform.position.z);
 
         return Camera.main.ScreenToWorldPoint(mousePosition);
     }
-}
 
+    public void ReportMirrorOldAction()
+    {
+        LoopState.RegisterOldAction(ObjectId.Mirror);
+    }
+}
