@@ -80,7 +80,7 @@ public static class SevenSceneSetup
         root.AddComponent<CanvasFont>();
         var hud = root.AddComponent<SceneHud>();
         var top = Panel("Header", root.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(32, -144), new Vector2(-32, -28), new Color(0.055f, 0.06f, 0.07f, 0.82f));
-        var title = Label("Heading", top.transform, "最后一遍排练", 32, new Vector2(24, 52), new Vector2(-250, -8));
+        var title = Label("Heading", top.transform, "Before the Final Act", 32, new Vector2(24, 52), new Vector2(-250, -8));
         var status = Label("Status", top.transform, "A0 · 七场景公共骨架", 20, new Vector2(24, 10), new Vector2(-250, -68));
         var menu = Button("Menu", top.transform, "返回菜单", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-205, -26), new Vector2(-24, 26), false);
         var bottom = Panel("ActionCard", root.transform, Vector2.zero, Vector2.zero, new Vector2(48, 64), new Vector2(790, 338), new Color(0.045f, 0.05f, 0.06f, 0.90f));

@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// <summary>七场景共享 Canvas、准备区导航和一周目剧情入口。</summary>
 public sealed partial class SceneHud : MonoBehaviour
 {
+    internal const string GameTitle = "Before the Final Act";
     [SerializeField] private Text heading;
     [SerializeField] private Text status;
     [SerializeField] private Text hint;
@@ -158,7 +159,7 @@ public sealed partial class SceneHud : MonoBehaviour
             || (phase == GamePhase.FinalText && !finalTextFinished);
         if (actionCard != null) actionCard.SetActive(!hideActionCard);
         heading.text = SceneCatalog.Label(LoopState.CurrentScene);
-        status.text = phase == GamePhase.Menu ? "最后一遍排练  /  THE LAST REHEARSAL" : $"第 {LoopState.CurrentLoop} 周目    ·    {PhaseLabel(phase)}";
+        status.text = phase == GamePhase.Menu ? "" : $"第 {LoopState.CurrentLoop} 周目    ·    {PhaseLabel(phase)}";
         bool exploring = phase == GamePhase.SecondLoopPreparation || phase == GamePhase.EndingExplore;
         if (navigationRoot != null) navigationRoot.SetActive(exploring);
         if (exploring) RefreshNavigationLayer();
@@ -181,7 +182,7 @@ public sealed partial class SceneHud : MonoBehaviour
         {
             stageShade.transform.SetAsFirstSibling();
             stageShade.alpha = 0.8f;
-            heading.text = "最后一遍排练";
+            heading.text = GameTitle;
             hint.text = "灯亮之前，先给自己一点时间。";
             primaryLabel.text = "开始排练";
         }
@@ -225,7 +226,7 @@ public sealed partial class SceneHud : MonoBehaviour
         }
         else if (phase == GamePhase.FinalText)
         {
-            heading.text = "最后一遍排练";
+            heading.text = GameTitle;
             hint.text = "这一次，我没有回到原点。";
             primaryLabel.text = "返回菜单";
             primary.gameObject.SetActive(true);

@@ -91,7 +91,7 @@ public sealed class SceneShell : MonoBehaviour
     {
         switch (screenKind)
         {
-            case ScreenKind.Intro: return "THE LAST REHEARSAL    /    PROLOGUE";
+            case ScreenKind.Intro: return SceneHud.GameTitle + "    /    PROLOGUE";
             case ScreenKind.Backstage: return "01    /    BACKSTAGE";
             case ScreenKind.Stage: return "02    /    ON STAGE";
             default: return "03    /    EPILOGUE";

@@ -1281,7 +1281,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6700\u540E\u4E00\u904D\u6392\u7EC3"
+  m_Text: Before the Final Act
 --- !u!1 &4130633108378347792
 GameObject:
   m_ObjectHideFlags: 0
