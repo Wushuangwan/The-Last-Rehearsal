@@ -28,9 +28,40 @@ public sealed class SceneBackground : MonoBehaviour
 
     private void OnEnable()
     {
+#if UNITY_EDITOR
+        RestoreMirrorBackdropInPlayMode();
+#endif
         if (autoFit)
             FitToCamera();
     }
+
+#if UNITY_EDITOR
+    private void RestoreMirrorBackdropInPlayMode()
+    {
+        if (!Application.isPlaying || gameObject.scene.name != "SCN_02_Mirror" || name != "BG_Background") return;
+        var backdrop = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/镜子背景图.png");
+        if (backdrop == null) return;
+
+        backgroundRenderer = GetComponent<SpriteRenderer>();
+        if (foreground == null)
+        {
+            var furniture = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/镜子.png");
+            if (furniture == null) return;
+            var layer = new GameObject("MirrorFurniture (Play Mode)");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(layer, gameObject.scene);
+            layer.transform.SetPositionAndRotation(transform.position, transform.rotation);
+            layer.transform.localScale = new Vector3(0.6f, 0.6f, 1f);
+            foreground = layer.AddComponent<SpriteRenderer>();
+            foreground.sprite = furniture;
+            foreground.sharedMaterial = backgroundRenderer.sharedMaterial;
+            foreground.sortingLayerID = backgroundRenderer.sortingLayerID;
+            foreground.sortingOrder = backgroundRenderer.sortingOrder + 1;
+        }
+        backgroundRenderer.enabled = true;
+        backgroundRenderer.sprite = backdrop;
+        autoFit = true;
+    }
+#endif
 
     private void Update()
     {
