@@ -9,6 +9,8 @@ public sealed class AudioManager : MonoBehaviour
     private AudioClip metronomeTick;
     private AudioClip eraserCue;
     private AudioClip spotlightCue;
+    private AudioClip breathCue;
+    private AudioClip firstLoopRecordingCue;
     private void Awake()
     {
         Instance = this;
@@ -21,6 +23,8 @@ public sealed class AudioManager : MonoBehaviour
         if (metronomeTick != null) Destroy(metronomeTick);
         if (eraserCue != null) Destroy(eraserCue);
         if (spotlightCue != null) Destroy(spotlightCue);
+        if (breathCue != null) Destroy(breathCue);
+        if (firstLoopRecordingCue != null) Destroy(firstLoopRecordingCue);
     }
     public AudioClip GetMetronomeTick(AudioClip source)
     {
@@ -38,7 +42,20 @@ public sealed class AudioManager : MonoBehaviour
         if (spotlightCue == null) spotlightCue = ExtractCue(source, source.length, true);
         PlaySfx(spotlightCue != null ? spotlightCue : source);
     }
-    private static AudioClip ExtractCue(AudioClip source, float duration, bool boostQuietCue = false)
+    public void PlayBreath(AudioClip source)
+    {
+        if (source == null) return;
+        if (breathCue == null) breathCue = ExtractCue(source, source.length, true);
+        PlaySfx(breathCue != null ? breathCue : source);
+    }
+    public AudioClip GetFirstLoopRecording(AudioClip source)
+    {
+        if (source == null) return null;
+        if (firstLoopRecordingCue == null)
+            firstLoopRecordingCue = ExtractCue(source, source.length, gain: 1.6f);
+        return firstLoopRecordingCue != null ? firstLoopRecordingCue : source;
+    }
+    private static AudioClip ExtractCue(AudioClip source, float duration, bool boostQuietCue = false, float gain = 1f)
     {
         if (source == null || (source.loadState != AudioDataLoadState.Loaded && !source.LoadAudioData())) return null;
         int channels = source.channels, rate = source.frequency;
@@ -59,8 +76,21 @@ public sealed class AudioManager : MonoBehaviour
             foreach (float sample in data) peak = Mathf.Max(peak, Mathf.Abs(sample));
             if (peak > 0f && peak < 0.88f)
             {
-                float gain = Mathf.Min(4f, 0.88f / peak);
-                for (int i = 0; i < data.Length; i++) data[i] *= gain;
+                float quietGain = Mathf.Min(4f, 0.88f / peak);
+                for (int i = 0; i < data.Length; i++) data[i] *= quietGain;
+            }
+        }
+        if (gain > 1f)
+        {
+            const float knee = 0.7f;
+            const float ceiling = 0.97f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float sample = data[i] * gain;
+                float amplitude = Mathf.Abs(sample);
+                if (amplitude > knee)
+                    amplitude = knee + (ceiling - knee) * (1f - Mathf.Exp(-(amplitude - knee) / (ceiling - knee)));
+                data[i] = Mathf.Sign(sample) * amplitude;
             }
         }
         var cue = AudioClip.Create(source.name + " · cue", frames, channels, rate, false);

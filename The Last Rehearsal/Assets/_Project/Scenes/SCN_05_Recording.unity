@@ -821,6 +821,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   replayAudio: {fileID: 587585816}
+  firstLoopPlayback: {fileID: 8300000, guid: f828bd02ead9533479468a5c53da2af3, type: 3}
 --- !u!82 &587585816
 AudioSource:
   m_ObjectHideFlags: 0
@@ -831,7 +832,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
+  m_audioClip: {fileID: 8300000, guid: e709b53eec0b8b3478ada2ed2613ac56, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1

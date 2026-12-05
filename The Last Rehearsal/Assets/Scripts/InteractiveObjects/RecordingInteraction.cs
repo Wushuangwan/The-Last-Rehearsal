@@ -13,13 +13,24 @@ public class RecordingInteraction : InteractiveObjectBehaviour
     [SerializeField] private TMP_Text recordingThought;
     [SerializeField] private UnityEvent onOldActionCompleted;
     [SerializeField] private AudioSource replayAudio;
+    [SerializeField] private AudioClip firstLoopPlayback;
     protected override ObjectId Id => ObjectId.Microphone;
     public int CompletedReplayCount { get; private set; }
     private static readonly string[] RecordingLines = { "喂？听得到吗？", "再说一次。", "刚才那个停顿不能有。" };
     private static readonly string[] ReplayLines = { "就是这里。", "如果我再听一次，也许能发现问题。", "再听一次。" };
+    private static readonly float[] ReplaySpeeds = { 1f, 1.14f, 1.28f };
+    private static readonly float[] ReplayLimits = { 3.6f, 3.1f, 2.7f };
     private bool recording;
     private Coroutine replayRoutine;
     private bool PlaybackMode => LoopState.Phase == GamePhase.Replay;
+    private AudioClip transitionPlayback;
+    private float sourceVolume;
+    private void Awake()
+    {
+        if (replayAudio == null) return;
+        transitionPlayback = replayAudio.clip;
+        sourceVolume = replayAudio.volume;
+    }
     protected override void RestoreState()
     {
         recording = false;
@@ -53,9 +64,22 @@ public class RecordingInteraction : InteractiveObjectBehaviour
             return;
         }
         if (Read("recording.takes") >= RecordingLines.Length) return;
-        if (!recording) { recording = true; RefreshAvailability(); return; }
+        if (!recording)
+        {
+            recording = true;
+            if (replayAudio != null && firstLoopPlayback != null)
+            {
+                replayAudio.clip = AudioManager.Instance != null
+                    ? AudioManager.Instance.GetFirstLoopRecording(firstLoopPlayback) : firstLoopPlayback;
+                replayAudio.pitch = 1f;
+                replayAudio.Play();
+            }
+            RefreshAvailability();
+            return;
+        }
         if (!ReportOld()) return;
         recording = false;
+        if (replayAudio != null) replayAudio.Stop();
         int takes = LoopState.GetOldActionCount(Id);
         Save("recording.takes", takes);
         if (recordingThought != null) recordingThought.text = RecordingLines[Mathf.Min(takes - 1, 2)];
@@ -69,10 +93,31 @@ public class RecordingInteraction : InteractiveObjectBehaviour
         if (recordButtonLabel != null) recordButtonLabel.text = "播放中…";
         if (recordingThought != null) recordingThought.text = ReplayLines[Mathf.Clamp(LoopState.ReplayCount - 1, 0, 2)];
         RefreshWaveforms();
-        float duration = 5f;
-        if (replayAudio != null && replayAudio.clip != null) { replayAudio.Play(); duration = replayAudio.clip.length; }
-        yield return new WaitForSecondsRealtime(duration);
+        int variant = Mathf.Max(0, LoopState.ReplayCount - 1) % ReplaySpeeds.Length;
+        float duration = ReplayLimits[variant];
+        if (replayAudio != null && transitionPlayback != null)
+        {
+            replayAudio.clip = transitionPlayback;
+            replayAudio.pitch = ReplaySpeeds[variant];
+            replayAudio.Play();
+            duration = Mathf.Min(duration, transitionPlayback.length / replayAudio.pitch);
+        }
+        float end = Time.unscaledTime + duration;
+        while (Time.unscaledTime < end)
+        {
+            if (replayAudio != null)
+                replayAudio.volume = sourceVolume * Mathf.Clamp01((end - Time.unscaledTime) / 0.12f);
+            yield return null;
+        }
+        StopPlayback();
         replayRoutine = null; CompletedReplayCount++; RefreshAvailability();
+    }
+    private void StopPlayback()
+    {
+        if (replayAudio == null) return;
+        replayAudio.Stop();
+        replayAudio.pitch = 1f;
+        replayAudio.volume = sourceVolume;
     }
     private void RefreshWaveforms()
     {
@@ -86,7 +131,7 @@ public class RecordingInteraction : InteractiveObjectBehaviour
     {
         recording = false;
         if (replayRoutine != null) { StopCoroutine(replayRoutine); replayRoutine = null; }
-        if (replayAudio != null) replayAudio.Stop();
+        StopPlayback();
         RefreshAvailability();
     }
 }
