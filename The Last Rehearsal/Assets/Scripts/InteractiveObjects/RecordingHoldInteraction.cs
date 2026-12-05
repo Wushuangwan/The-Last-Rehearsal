@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class RecordingHoldInteraction : InteractiveObjectBehaviour
 {
     [SerializeField] private GameObject recordButton;
+    [SerializeField] private GameObject waveformPanel;
     [SerializeField] private GameObject continueHoldArea;
     [SerializeField] private Image holdProgress;
     [SerializeField] private TMP_Text holdLabel;
@@ -39,6 +40,7 @@ public class RecordingHoldInteraction : InteractiveObjectBehaviour
         }
         // 协作者原版：二周目隐藏录音按钮，在原位置显示长按续接区。
         if (recordButton != null) recordButton.SetActive(!SecondLoop);
+        if (waveformPanel != null) waveformPanel.SetActive(!SecondLoop);
     }
     public void EnterSecondLoop() { RestoreState(); }
     public void BeginHold()

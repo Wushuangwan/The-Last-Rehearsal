@@ -22,7 +22,12 @@ public sealed partial class SceneHud : MonoBehaviour
     private Button previewEntry;
     private Button previewPrevious;
     private bool prologueStarted;
+    private bool finalTextFinished;
     private FirstLoopNarrative narrative;
+    private Button restartChoice;
+    private Button continueChoice;
+    private Coroutine endingSequence;
+    private GamePhase? handledEndingPhase;
     private GameManager manager;
     private static readonly Color Gold = new Color(0.84f, 0.69f, 0.43f);
     private static readonly Color Dim = new Color(0.27f, 0.27f, 0.25f);
@@ -48,13 +53,20 @@ public sealed partial class SceneHud : MonoBehaviour
             narrative = gameObject.AddComponent<FirstLoopNarrative>();
             narrative.Initialize(manager, dialogue, hint, primary, stageShade);
         }
+        else HandleEndingPhase();
     }
     private void OnDisable()
     {
         LoopState.StateChanged -= Refresh;
         if (manager != null) manager.SceneReady -= OnSceneReady;
+        if (restartChoice != null) Destroy(restartChoice.gameObject);
+        if (continueChoice != null) Destroy(continueChoice.gameObject);
     }
-    private void OnSceneReady(SceneId scene, GamePhase phase) => Refresh();
+    private void OnSceneReady(SceneId scene, GamePhase phase)
+    {
+        Refresh();
+        HandleEndingPhase();
+    }
     private void Refresh()
     {
         if (manager == null) manager = GameManager.Instance;
@@ -67,7 +79,12 @@ public sealed partial class SceneHud : MonoBehaviour
         if (previewPrevious != null) previewPrevious.gameObject.SetActive(manager.IsScenePreview);
         if (manager.IsScenePreview) { RefreshPreview(); return; }
         var phase = LoopState.Phase;
-        if (actionCard != null) actionCard.SetActive(!(phase == GamePhase.Prologue && prologueStarted));
+        bool hideActionCard = (phase == GamePhase.Prologue && prologueStarted)
+            || phase == GamePhase.Performance
+            || phase == GamePhase.PerformanceContinue
+            || phase == GamePhase.CurtainCall
+            || (phase == GamePhase.FinalText && !finalTextFinished);
+        if (actionCard != null) actionCard.SetActive(!hideActionCard);
         heading.text = SceneCatalog.Label(LoopState.CurrentScene);
         status.text = phase == GamePhase.Menu ? "最后一遍排练  /  THE LAST REHEARSAL" : $"第 {LoopState.CurrentLoop} 周目    ·    {PhaseLabel(phase)}";
         bool exploring = phase == GamePhase.SecondLoopPreparation || phase == GamePhase.EndingExplore;
@@ -122,9 +139,22 @@ public sealed partial class SceneHud : MonoBehaviour
             if (narrative == null) hint.text = "舞台安静下来。";
             primary.gameObject.SetActive(false);
         }
+        else if (phase == GamePhase.EndingExplore)
+        {
+            hint.text = "谢幕以后，后台仍保留着这次排练留下的痕迹。\n你可以再看一遍，也可以走向出口。";
+            primaryLabel.text = "完成排练，走向出口";
+            primary.gameObject.SetActive(true);
+        }
+        else if (phase == GamePhase.FinalText)
+        {
+            heading.text = "最后一遍排练";
+            hint.text = "这一次，我没有回到原点。";
+            primaryLabel.text = "返回菜单";
+            primary.gameObject.SetActive(true);
+        }
         else
         {
-            hint.text = phase == GamePhase.EndingExplore ? "物件与录音还保留着。现在可以离开。" : "二周目舞台演出与结尾将在下一阶段接续。";
+            hint.text = phase == GamePhase.PerformanceChoice ? "台词停住了。\n这一次，你想怎么做？" : "";
             primary.gameObject.SetActive(false);
         }
     }
@@ -249,6 +279,8 @@ public sealed partial class SceneHud : MonoBehaviour
             case GamePhase.Preparation:
                 manager.RequestNavigate((SceneId)((int)LoopState.CurrentScene + 1)); break;
             case GamePhase.SecondLoopPreparation: manager.EnterStage(); break;
+            case GamePhase.EndingExplore: manager.FinishGame(); break;
+            case GamePhase.FinalText: manager.ReturnToMenu(); break;
         }
     }
     private IEnumerator Prologue()
@@ -266,6 +298,119 @@ public sealed partial class SceneHud : MonoBehaviour
         yield return new WaitForSecondsRealtime(manager.Settings.prologueFreezeSeconds);
         manager.SetDialogueInputLocked(false);
         manager.RequestPhase(GamePhase.Preparation);
+    }
+
+    private void HandleEndingPhase()
+    {
+        if (manager == null || manager.IsScenePreview || LoopState.CurrentLoop != 2) return;
+        if (handledEndingPhase == LoopState.Phase) return;
+        handledEndingPhase = LoopState.Phase;
+        HidePerformanceChoices();
+        if (endingSequence != null) StopCoroutine(endingSequence);
+        endingSequence = null;
+        switch (LoopState.Phase)
+        {
+            case GamePhase.Performance:
+                endingSequence = StartCoroutine(PlayPerformanceOpening());
+                break;
+            case GamePhase.PerformanceChoice:
+                ShowPerformanceChoices();
+                break;
+            case GamePhase.PerformanceContinue:
+                endingSequence = StartCoroutine(PlayPerformanceContinue());
+                break;
+            case GamePhase.CurtainCall:
+                endingSequence = StartCoroutine(PlayCurtainCall());
+                break;
+            case GamePhase.FinalText:
+                dialogue.Show("final-text", "内心", new[]
+                {
+                    "我还是会忘记，也还是会停下来。",
+                    "但停下来，并不等于一切都要重新开始。",
+                    "灯灭以后，我知道自己可以继续走下去。"
+                }, () =>
+                {
+                    dialogue.Clear();
+                    finalTextFinished = true;
+                    Refresh();
+                });
+                break;
+        }
+    }
+
+    private IEnumerator PlayPerformanceOpening()
+    {
+        bool stopped = false;
+        dialogue.Show("second-performance", "我", new[]
+        {
+            "灯又亮了。",
+            "我站在同一个位置，说起同一段话。",
+            "下一句应该是……",
+            "……"
+        }, () => stopped = true, true);
+        while (!stopped) yield return null;
+        manager.SetDialogueInputLocked(true);
+        yield return new WaitForSecondsRealtime(2f);
+        manager.SetDialogueInputLocked(false);
+        manager.RequestPhase(GamePhase.PerformanceChoice);
+    }
+
+    private void ShowPerformanceChoices()
+    {
+        actionCard.SetActive(true);
+        primary.gameObject.SetActive(false);
+        if (restartChoice == null) restartChoice = CreateEndingChoice("RestartPerformance", "重新开始", manager.RestartPerformance, true);
+        if (continueChoice == null) continueChoice = CreateEndingChoice("ContinuePerformance", "继续", manager.ContinuePerformance, false);
+        restartChoice.gameObject.SetActive(true);
+        continueChoice.gameObject.SetActive(true);
+    }
+
+    private Button CreateEndingChoice(string objectName, string label, UnityEngine.Events.UnityAction action, bool left)
+    {
+        var choice = Instantiate(primary, primary.transform.parent);
+        choice.name = objectName;
+        choice.onClick = new Button.ButtonClickedEvent();
+        choice.onClick.AddListener(action);
+        choice.GetComponentInChildren<Text>(true).text = label;
+        var rect = choice.GetComponent<RectTransform>();
+        rect.anchorMin = left ? Vector2.zero : new Vector2(0.5f, 0);
+        rect.anchorMax = left ? new Vector2(0.5f, 0) : Vector2.right;
+        rect.offsetMin = new Vector2(left ? 28 : 10, 24);
+        rect.offsetMax = new Vector2(left ? -10 : -28, 82);
+        return choice;
+    }
+
+    private void HidePerformanceChoices()
+    {
+        if (restartChoice != null) restartChoice.gameObject.SetActive(false);
+        if (continueChoice != null) continueChoice.gameObject.SetActive(false);
+    }
+
+    private IEnumerator PlayPerformanceContinue()
+    {
+        bool finished = false;
+        dialogue.Show("performance-continue", "我", new[]
+        {
+            "我刚才……忘词了。",
+            "但我还可以继续说下去。",
+            "不是因为这一次没有出错，",
+            "而是因为出错以后，我仍然站在这里。"
+        }, () => finished = true);
+        while (!finished) yield return null;
+        manager.RequestPhase(GamePhase.CurtainCall);
+    }
+
+    private IEnumerator PlayCurtainCall()
+    {
+        bool finished = false;
+        dialogue.Show("curtain-call", "内心", new[]
+        {
+            "最后一句落下，舞台安静了一会儿。",
+            "然后，我向观众席鞠躬。",
+            "灯光慢慢暗下来。"
+        }, () => finished = true);
+        while (!finished) yield return null;
+        manager.RequestPhase(GamePhase.EndingExplore);
     }
 }
 

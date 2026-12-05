@@ -821,7 +821,6 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   replayAudio: {fileID: 587585816}
-  testReplay: 0
 --- !u!82 &587585816
 AudioSource:
   m_ObjectHideFlags: 0
@@ -931,6 +930,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   recordButton: {fileID: 763329495}
+  waveformPanel: {fileID: 2024548950}
   continueHoldArea: {fileID: 457358909}
   holdProgress: {fileID: 108857159}
   holdLabel: {fileID: 210554186}
@@ -950,7 +950,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  testSecondLoop: 0
 --- !u!1 &649540608
 GameObject:
   m_ObjectHideFlags: 0
