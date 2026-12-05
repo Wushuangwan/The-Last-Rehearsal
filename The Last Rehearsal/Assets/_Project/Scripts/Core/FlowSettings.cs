@@ -13,6 +13,11 @@ public sealed class FlowSettings : ScriptableObject
     [Min(1)] public float replayTimeoutSeconds = 25f;
     [Min(1)] public float loopEndTimeoutSeconds = 15f;
     [Min(0)] public float loopEndFreezeSeconds = 3f;
+    public AudioClip backgroundMusic;
+    public AudioClip metronomeSound;
+    public AudioClip spotlightSound;
+    public AudioClip eraserSound;
+    public AudioClip pauseBreathSound;
     [TextArea] public string[] prologueLines =
     {
         "灯亮了。", "我站在舞台中央。", "观众席很安静。", "这段台词，我已经练习了很多遍。",

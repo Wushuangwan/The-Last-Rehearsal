@@ -204,6 +204,7 @@ public sealed partial class SceneHud : MonoBehaviour
             var objectId = (ObjectId)((int)LoopState.CurrentScene - 2);
             int count = LoopState.GetCurrentLoopOldActionCount(objectId);
             hint.text = required > 0 ? $"准备 · {SceneCatalog.Label(LoopState.CurrentScene)}\n完成操作 {count} / {required}。" : "可以操作物件，也可以前往下一处。";
+            if (LoopState.CurrentScene == SceneId.Script) hint.text += "\n拖动橡皮擦过高亮可擦除。";
             primaryLabel.text = LoopState.CurrentScene == SceneId.Lighting ? "走向舞台" : "前往下一处";
             primary.interactable = manager.CanNavigate((SceneId)((int)LoopState.CurrentScene + 1));
         }
@@ -281,7 +282,7 @@ public sealed partial class SceneHud : MonoBehaviour
                     : "按住继续，累计4秒。松手后可从原进度接上。";
             case SceneId.Lighting:
                 return LoopState.SpotlightWidened ? "光束已扩大，完成后保持当前范围。"
-                    : "提示：向右拖动光束边缘手柄，扩大照亮范围。";
+                    : "按住光束左侧或右侧边缘，向外拖动。";
             default: return "可自由选择物件，完成任意三项关键行动。";
         }
     }

@@ -60,6 +60,8 @@ public class ScriptWordCard : InteractiveObjectBehaviour, IBeginDragHandler, IDr
         if (!CanUse || !RectTransformUtility.RectangleContainsScreenPoint(dropArea, eventData.position,
             eventData.pressEventCamera) || !CompleteNew()) { card.anchoredPosition = homePosition; return; }
         Save("script.word", Choice);
+        if (Choice == 1 || Choice == 2)
+            AudioManager.Instance?.PlaySfx(GameManager.Instance.Settings.pauseBreathSound, 0.72f);
         PlaceCard(); RefreshAvailability();
         if (thoughtText != null) thoughtText.text = "我不需要把所有痕迹都擦掉。";
     }

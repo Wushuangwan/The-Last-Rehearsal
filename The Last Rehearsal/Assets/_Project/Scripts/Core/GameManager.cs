@@ -51,6 +51,7 @@ public sealed partial class GameManager : MonoBehaviour
     }
     private IEnumerator Start()
     {
+        GetComponent<AudioManager>().PlayMusic(settings.backgroundMusic, 0.32f);
         yield return null;
         if (!IsBusy && !IsScenePreview && SceneManager.GetActiveScene().name != SceneCatalog.Name(LoopState.CurrentScene)) ReturnToMenu();
     }

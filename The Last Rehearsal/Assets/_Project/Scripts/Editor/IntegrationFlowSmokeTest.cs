@@ -336,7 +336,13 @@ public static class IntegrationFlowSmokeTest
         for (int i = 0; i < 6; i++) Click("RecordButton");
         Check(LoopState.GetOldActionCount(ObjectId.Microphone) == 3, "麦克风开始停止三次上报");
         Click("PrimaryAction"); yield return Ready(GamePhase.Preparation, SceneId.Lighting);
-        var lighting = Find<LightingInteraction>(); lighting.OpenLight();
+        var lighting = Find<LightingInteraction>();
+        Check(((Slider)Field(lighting, "positionSlider")).value < -0.12f, "一周目光束从偏左开始");
+        lighting.OpenLight();
+        Check(LoopState.GetOldActionCount(ObjectId.Spotlight) == 0, "偏左时不能直接开灯");
+        lighting.MoveLight(0);
+        ((Slider)Field(lighting, "positionSlider")).SetValueWithoutNotify(0);
+        lighting.OpenLight();
         Check(LoopState.GetOldActionCount(ObjectId.Spotlight) == 1, "灯光旧操作上报");
         Click("PrimaryAction"); yield return Ready(GamePhase.KeywordFailure, SceneId.StageClose);
         Capture("Logs/Integration-Keywords.png");
@@ -416,20 +422,26 @@ public static class IntegrationFlowSmokeTest
             && !((Button)Field(lighting, "lightSwitch")).gameObject.activeInHierarchy
             && Mathf.Approximately(beam.rect.width, 100)
             && Mathf.Approximately(((Image)Field(lighting, "stageShade")).color.a, 0.65f), "原版二周目灯光隐藏旧控件并从窄光束和暗场开始");
-        Check(((Text)Field(Find<SceneHud>(), "hint")).text.Contains("手柄"), "灯光先显示拖动手柄提示");
+        Check(((Text)Field(Find<SceneHud>(), "hint")).text.Contains("边缘"), "灯光先显示两侧边缘拖动提示");
         Capture("Logs/Integration-LightingSecondLoop.png");
         var parent = (RectTransform)beam.parent;
+        var left = (GameObject)Field(lighting, "leftBeamHandle");
+        var right = (GameObject)Field(lighting, "beamHandle");
+        Check(Hits((RectTransform)left.transform) && Hits((RectTransform)right.transform), "光束两侧透明拖动区均可命中");
+        var leftPoint = RectTransformUtility.WorldToScreenPoint(null, parent.TransformPoint(new Vector3(beam.localPosition.x - 83, beam.localPosition.y, 0)));
+        lighting.ExpandBeam(Pointer(leftPoint));
+        Check(beam.rect.width > 260 && !LoopState.SpotlightWidened, "向左小幅外拉即可扩大光束");
         var point = RectTransformUtility.WorldToScreenPoint(null, parent.TransformPoint(new Vector3(beam.localPosition.x + 260, beam.localPosition.y, 0)));
         lighting.ExpandBeam(Pointer(point)); lighting.ExpandBeam(Pointer(point));
         Check(LoopState.SpotlightWidened && LoopState.NewActionCount == 5 && LoopState.ProgressLightCount == 3, "五项全完成仍只显示三灯，重复完成幂等");
         lighting.OpenLight(); lighting.MoveLight(1);
-        Check(Mathf.Approximately(beam.rect.width, 440) && Mathf.Approximately(((Image)Field(lighting, "stageShade")).color.a, 0.08f), "原版二周目完成后旧开灯及调位置不能改变光束");
+        Check(Mathf.Approximately(beam.rect.width, 520) && Mathf.Approximately(((Image)Field(lighting, "stageShade")).color.a, 0.08f), "二周目完成后旧开灯及调位置不能改变光束");
         Navigate(SceneId.Script); yield return Ready(GamePhase.SecondLoopPreparation, SceneId.Script);
         Check(LoopState.ScriptNewAction && LoopState.ReadNumber(ObjectId.Script, "script.word") > 0, "词条返回仍保留");
         Navigate(SceneId.Metronome); yield return Ready(GamePhase.SecondLoopPreparation, SceneId.Metronome);
         Check(!Find<MetronomeInteraction>().GetComponent<Slider>().interactable && LoopState.MetronomeStopped, "返回节拍器不会自动重启");
         Navigate(SceneId.Lighting); yield return Ready(GamePhase.SecondLoopPreparation, SceneId.Lighting);
-        Check(Mathf.Abs(((RectTransform)Field(Find<LightingInteraction>(), "lightBeam")).rect.width - 440) < 1, "返回灯光恢复扩大范围");
+        Check(Mathf.Abs(((RectTransform)Field(Find<LightingInteraction>(), "lightBeam")).rect.width - 520) < 1, "返回灯光恢复扩大范围");
         Navigate(SceneId.StageClose); yield return Ready(GamePhase.Performance, SceneId.StageClose);
         // A3 剧情不在本轮范围：经合法阶段 API 到达结尾，仅验证只读约束。
         Check(GameManager.Instance.RequestPhase(GamePhase.PerformanceChoice), "合法演出选择阶段"); yield return Ready(GamePhase.PerformanceChoice, SceneId.StageClose);

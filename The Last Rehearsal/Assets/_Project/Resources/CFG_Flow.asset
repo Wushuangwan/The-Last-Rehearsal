@@ -20,6 +20,11 @@ MonoBehaviour:
   replayTimeoutSeconds: 25
   loopEndTimeoutSeconds: 15
   loopEndFreezeSeconds: 3
+  backgroundMusic: {fileID: 8300000, guid: adb661a77e8fecf4492841fb311d6818, type: 3}
+  metronomeSound: {fileID: 8300000, guid: 4ebcc755c17d9564a852668c96183848, type: 3}
+  spotlightSound: {fileID: 8300000, guid: bedfd340df0fa7f44aa140df1a8f6ede, type: 3}
+  eraserSound: {fileID: 8300000, guid: 57f74c3d65b586d45bfb14445f2e2e09, type: 3}
+  pauseBreathSound: {fileID: 8300000, guid: 1c615f9116214343950e7927c67d46b3, type: 3}
   prologueLines:
   - "\u706F\u4EAE\u4E86\u3002"
   - "\u6211\u7AD9\u5728\u821E\u53F0\u4E2D\u592E\u3002"

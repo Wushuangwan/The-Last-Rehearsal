@@ -1286,7 +1286,7 @@ MonoBehaviour:
   lightingThought: {fileID: 1373758582}
   moveDistance: 220
   narrowWidth: 100
-  wideWidth: 440
+  wideWidth: 520
   testSecondLoop: 0
   onOldActionCompleted:
     m_PersistentCalls:

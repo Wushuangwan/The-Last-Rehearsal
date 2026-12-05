@@ -1,6 +1,8 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.Events;
 
 [RequireComponent(typeof(BoxCollider2D))]
 public class ScriptBookInteraction : InteractiveObjectBehaviour
@@ -18,6 +20,12 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
     private Button cornerButton;
     private Button eraserButton;
     private Sprite eraserIcon;
+    private RectTransform eraserRect;
+    private Vector2 eraserHome;
+    private Vector2 eraserGrabOffset;
+    private Vector2 previousEraserPoint;
+    private bool eraserDragging;
+    private bool erasedThisDrag;
     private ScriptWordCard[] wordCards;
 
     private void Awake()
@@ -26,7 +34,20 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
         foreach (var button in FindObjectsOfType<Button>(true))
             for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
                 if (button.onClick.GetPersistentTarget(i) == this
-                    && button.onClick.GetPersistentMethodName(i) == nameof(EraseTopHighlight)) eraserButton = button;
+                    && button.onClick.GetPersistentMethodName(i) == nameof(EraseTopHighlight))
+                {
+                    eraserButton = button;
+                    button.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
+                }
+        if (eraserButton != null)
+        {
+            eraserRect = (RectTransform)eraserButton.transform;
+            eraserHome = eraserRect.anchoredPosition;
+            var trigger = eraserButton.GetComponent<EventTrigger>() ?? eraserButton.gameObject.AddComponent<EventTrigger>();
+            AddEraserEvent(trigger, EventTriggerType.BeginDrag, BeginEraserDrag);
+            AddEraserEvent(trigger, EventTriggerType.Drag, DragEraser);
+            AddEraserEvent(trigger, EventTriggerType.EndDrag, _ => ResetEraser());
+        }
         if (eraserArtwork != null && eraserButton != null && eraserButton.image != null)
         {
             var source = eraserArtwork.rect;
@@ -46,6 +67,60 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
             cornerButton = pageCorner.GetComponent<Button>();
             if (cornerButton != null) cornerButton.onClick.AddListener(OpenPageCorner);
         }
+    }
+    private static void AddEraserEvent(EventTrigger trigger, EventTriggerType type, UnityAction<PointerEventData> handler)
+    {
+        var entry = new EventTrigger.Entry { eventID = type };
+        entry.callback.AddListener(data => handler((PointerEventData)data));
+        trigger.triggers.Add(entry);
+    }
+    private void BeginEraserDrag(PointerEventData pointer)
+    {
+        if (!CanUse || pointer.button != PointerEventData.InputButton.Left || !TryEraserPoint(pointer, out var point)) return;
+        eraserGrabOffset = eraserRect.anchoredPosition - point;
+        eraserDragging = true;
+        erasedThisDrag = false;
+        previousEraserPoint = EraserScreenCenter(pointer);
+    }
+    private void DragEraser(PointerEventData pointer)
+    {
+        if (!eraserDragging || !CanUse || !TryEraserPoint(pointer, out var point)) return;
+        eraserRect.anchoredPosition = point + eraserGrabOffset;
+        Vector2 current = EraserScreenCenter(pointer);
+        if (!erasedThisDrag && visibleLayers > 0 && CrossesHighlight(previousEraserPoint, current))
+        {
+            erasedThisDrag = true;
+            EraseTopHighlight();
+        }
+        previousEraserPoint = current;
+    }
+    private Vector2 EraserScreenCenter(PointerEventData pointer) =>
+        RectTransformUtility.WorldToScreenPoint(pointer.pressEventCamera, eraserRect.TransformPoint(eraserRect.rect.center));
+    private bool TryEraserPoint(PointerEventData pointer, out Vector2 point) =>
+        RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)eraserRect.parent,
+            pointer.position, pointer.pressEventCamera, out point);
+
+    private bool CrossesHighlight(Vector2 from, Vector2 to)
+    {
+        var camera = Camera.main;
+        if (camera == null) return false;
+        var area = GetComponent<BoxCollider2D>();
+        var plane = new Plane(transform.forward, transform.position);
+        var a = camera.ScreenPointToRay(from);
+        var b = camera.ScreenPointToRay(to);
+        if (!plane.Raycast(a, out float da) || !plane.Raycast(b, out float db)) return false;
+        Vector3 start = transform.InverseTransformPoint(a.GetPoint(da));
+        Vector3 end = transform.InverseTransformPoint(b.GetPoint(db));
+        start.z = end.z = 0f;
+        var bounds = new Bounds(area.offset, new Vector3(area.size.x, area.size.y, 1f));
+        Vector3 delta = end - start;
+        return bounds.Contains(start) || bounds.Contains(end) || (delta.sqrMagnitude > 0.0001f &&
+            bounds.IntersectRay(new Ray(start, delta.normalized), out float distance) && distance <= delta.magnitude);
+    }
+    private void ResetEraser()
+    {
+        eraserDragging = false;
+        if (eraserRect != null) eraserRect.anchoredPosition = eraserHome;
     }
     private void OnDestroy()
     {
@@ -97,8 +172,9 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
     }
     public void EraseTopHighlight()
     {
-        if (!CanUse) return;
-        visibleLayers = Mathf.Max(0, visibleLayers - 1);
+        if (!CanUse || visibleLayers == 0) return;
+        visibleLayers--;
+        AudioManager.Instance?.PlayEraser(GameManager.Instance.Settings.eraserSound);
         Save("highlight.layers", visibleLayers);
         RefreshHighlights();
     }
@@ -111,7 +187,7 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
         }
         else if (LoopState.GetCurrentLoopOldActionCount(Id) >= 3) Manager.RequestNavigate(SceneId.Metronome);
     }
-    protected override void CancelInput() { startedOnLeft = false; }
+    protected override void CancelInput() { startedOnLeft = false; ResetEraser(); }
     private void RefreshHighlights()
     {
         for (int i = 0; i < highlightLayers.Length; i++)

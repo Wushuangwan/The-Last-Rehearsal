@@ -6,13 +6,67 @@ public sealed class AudioManager : MonoBehaviour
     public static AudioManager Instance { get; private set; }
     private AudioSource music;
     private AudioSource sfx;
+    private AudioClip metronomeTick;
+    private AudioClip eraserCue;
+    private AudioClip spotlightCue;
     private void Awake()
     {
         Instance = this;
         music = gameObject.AddComponent<AudioSource>(); music.loop = true; music.playOnAwake = false;
         sfx = gameObject.AddComponent<AudioSource>(); sfx.playOnAwake = false;
     }
-    private void OnDestroy() { if (Instance == this) Instance = null; }
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        if (metronomeTick != null) Destroy(metronomeTick);
+        if (eraserCue != null) Destroy(eraserCue);
+        if (spotlightCue != null) Destroy(spotlightCue);
+    }
+    public AudioClip GetMetronomeTick(AudioClip source)
+    {
+        if (metronomeTick == null) metronomeTick = ExtractCue(source, 0.15f);
+        return metronomeTick;
+    }
+    public void PlayEraser(AudioClip source)
+    {
+        if (eraserCue == null) eraserCue = ExtractCue(source, 0.42f, true);
+        PlaySfx(eraserCue);
+    }
+    public void PlaySpotlight(AudioClip source)
+    {
+        if (source == null) return;
+        if (spotlightCue == null) spotlightCue = ExtractCue(source, source.length, true);
+        PlaySfx(spotlightCue != null ? spotlightCue : source);
+    }
+    private static AudioClip ExtractCue(AudioClip source, float duration, bool boostQuietCue = false)
+    {
+        if (source == null || (source.loadState != AudioDataLoadState.Loaded && !source.LoadAudioData())) return null;
+        int channels = source.channels, rate = source.frequency;
+        int count = Mathf.Min(source.samples, Mathf.Max(rate, Mathf.CeilToInt(rate * duration)));
+        var input = new float[count * channels];
+        if (!source.GetData(input, 0)) return null;
+        int onset = System.Array.FindIndex(input, sample => Mathf.Abs(sample) > 0.015f);
+        int start = Mathf.Max(0, onset / channels - rate / 200);
+        int frames = Mathf.Min(count - start, Mathf.RoundToInt(rate * duration));
+        var data = new float[frames * channels];
+        System.Array.Copy(input, start * channels, data, 0, data.Length);
+        int fade = Mathf.Max(1, rate / 100);
+        for (int i = 0; i < data.Length; i++)
+            data[i] *= Mathf.Clamp01((frames - 1 - i / channels) / (float)fade);
+        if (boostQuietCue)
+        {
+            float peak = 0f;
+            foreach (float sample in data) peak = Mathf.Max(peak, Mathf.Abs(sample));
+            if (peak > 0f && peak < 0.88f)
+            {
+                float gain = Mathf.Min(4f, 0.88f / peak);
+                for (int i = 0; i < data.Length; i++) data[i] *= gain;
+            }
+        }
+        var cue = AudioClip.Create(source.name + " · cue", frames, channels, rate, false);
+        cue.SetData(data, 0);
+        return cue;
+    }
     public void PlaySfx(AudioClip clip, float volume = 1f) { if (clip != null) sfx.PlayOneShot(clip, Mathf.Clamp01(volume)); }
     public void PlayMusic(AudioClip clip, float volume = 0.5f)
     {

@@ -24,6 +24,7 @@ public class LightingInteraction : InteractiveObjectBehaviour
     [SerializeField] private UnityEvent onNewActionCompleted;
     protected override ObjectId Id => ObjectId.Spotlight;
     private Vector2 center;
+    private GameObject leftBeamHandle;
     private Material spotMaskMaterial;
     private static readonly int BeamBounds = Shader.PropertyToID("_Beam");
     private readonly List<Object> generatedArt = new List<Object>();
@@ -33,6 +34,22 @@ public class LightingInteraction : InteractiveObjectBehaviour
         if (lightBeam != null) center = lightBeam.anchoredPosition;
         if (positionSlider != null) { positionSlider.minValue = -1; positionSlider.maxValue = 1; positionSlider.wholeNumbers = false; }
         ApplyLightingArtwork();
+        if (beamHandle != null)
+        {
+            leftBeamHandle = Instantiate(beamHandle, beamHandle.transform.parent);
+            leftBeamHandle.name = "BeamHandleLeft";
+            FitBeamHandle((RectTransform)beamHandle.transform, 1f);
+            FitBeamHandle((RectTransform)leftBeamHandle.transform, 0f);
+        }
+    }
+    private static void FitBeamHandle(RectTransform handle, float edge)
+    {
+        handle.localScale = Vector3.one;
+        handle.anchorMin = new Vector2(edge, 0.12f);
+        handle.anchorMax = new Vector2(edge, 0.88f);
+        handle.anchoredPosition = Vector2.zero;
+        handle.sizeDelta = new Vector2(112f, 0f);
+        handle.pivot = new Vector2(0.5f, 0.5f);
     }
     private void ApplyLightingArtwork()
     {
@@ -133,7 +150,7 @@ public class LightingInteraction : InteractiveObjectBehaviour
     }
     protected override void RestoreState()
     {
-        float position = SecondLoop ? 0 : Mathf.Clamp(Read("light.position"), -1, 1);
+        float position = SecondLoop ? 0 : Mathf.Clamp(Read("light.position", -0.55f), -1, 1);
         if (positionSlider != null) positionSlider.SetValueWithoutNotify(position);
         if (lightBeam != null) lightBeam.anchoredPosition = center + Vector2.right * (position * moveDistance);
         // 周目切换按原版从居中的窄光束开始；二周目自己的扩大进度跨页保留。
@@ -159,7 +176,9 @@ public class LightingInteraction : InteractiveObjectBehaviour
             lightSwitch.gameObject.SetActive(!SecondLoop);
             lightSwitch.interactable = CanUseOldControls;
         }
-        if (beamHandle != null) beamHandle.SetActive(SecondLoop && !ReadOnly);
+        bool canExpand = SecondLoop && !ReadOnly && !LoopState.SpotlightWidened;
+        if (beamHandle != null) beamHandle.SetActive(canExpand);
+        if (leftBeamHandle != null) leftBeamHandle.SetActive(canExpand);
     }
     public void MoveLight(float value)
     {
@@ -184,6 +203,7 @@ public class LightingInteraction : InteractiveObjectBehaviour
         }
         SnapLightToCenter();
         if (!ReportOld()) return;
+        AudioManager.Instance?.PlaySpotlight(GameManager.Instance.Settings.spotlightSound);
         if (spotMaskMaterial == null)
         {
             SetBeamWidth(narrowWidth);
@@ -206,10 +226,12 @@ public class LightingInteraction : InteractiveObjectBehaviour
         RectTransform parent = (RectTransform)lightBeam.parent;
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, pointer.position,
             pointer.pressEventCamera, out Vector2 local)) return;
-        float width = Mathf.Clamp((local.x - lightBeam.localPosition.x) * 2, narrowWidth, wideWidth);
+        float distance = Mathf.Abs(local.x - lightBeam.localPosition.x);
+        float width = Mathf.Clamp(Mathf.Max(lightBeam.rect.width, distance * 3.4f), narrowWidth, wideWidth);
         float shade = Mathf.Lerp(0.65f, 0.08f, Mathf.InverseLerp(narrowWidth, wideWidth, width));
         SetBeamWidth(width); SetShade(shade); Save("light.second.width", width); Save("light.second.shade", shade);
         if (width < wideWidth || !CompleteNew()) return;
+        AudioManager.Instance?.PlaySpotlight(GameManager.Instance.Settings.spotlightSound);
         if (lightingThought != null) lightingThought.text = "原来舞台不只有我站着的那一小块。";
         RefreshAvailability(); onNewActionCompleted?.Invoke();
     }

@@ -76,6 +76,17 @@ public class MetronomeInteraction : InteractiveObjectBehaviour, IPointerDownHand
     }
     protected override void RestoreState()
     {
+        if (tickAudio == null && AudioManager.Instance != null && GameManager.Instance != null)
+        {
+            var cue = AudioManager.Instance.GetMetronomeTick(GameManager.Instance.Settings.metronomeSound);
+            if (cue != null)
+            {
+                tickAudio = gameObject.AddComponent<AudioSource>();
+                tickAudio.playOnAwake = false;
+                tickAudio.clip = cue;
+                tickAudio.volume = 0.68f;
+            }
+        }
         appliedBpm = Mathf.Clamp(Mathf.RoundToInt(Read("metronome.bpm", 80)), 60, 160);
         stopped = SecondLoop && Read("metronome.stopped") > 0;
         if (LoopState.MetronomeStopped) stopped = true;
