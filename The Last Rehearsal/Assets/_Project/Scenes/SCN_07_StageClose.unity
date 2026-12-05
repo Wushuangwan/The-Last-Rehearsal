@@ -379,6 +379,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetCamera: {fileID: 933937448}
   autoFit: 1
+  framingZoom: 1.45
+  framingOffset: {x: 0, y: -0.13}
 --- !u!212 &1089098844
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -420,7 +422,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: -1000
-  m_Sprite: {fileID: 21300000, guid: 6fa591925bf6440cbd54e67b171d813b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: b80a9294e86ce5a419ed2edcafd782d2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

@@ -13,12 +13,24 @@ public class RecordingHoldInteraction : InteractiveObjectBehaviour
     [SerializeField] private TMP_Text recordingThought;
     [SerializeField] private UnityEvent onNewActionCompleted;
     protected override ObjectId Id => ObjectId.Microphone;
-    private const float PauseStart = 1f, PauseEnd = 3f, FinishTime = 4f;
+    private const float FinishTime = 4f;
     private float elapsed;
     private bool holding;
     private CanvasGroup holdInput;
     private void Awake()
     {
+        if (holdLabel != null)
+        {
+            holdLabel.color = new Color(0.98f, 0.91f, 0.81f);
+            holdLabel.fontSize = 22f;
+            holdLabel.raycastTarget = false;
+            var labelRect = holdLabel.rectTransform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(37, 0);
+            labelRect.offsetMax = new Vector2(-8, 0);
+        }
+        if (holdProgress != null) holdProgress.raycastTarget = false;
         if (continueHoldArea != null)
         {
             holdInput = continueHoldArea.GetComponent<CanvasGroup>();
@@ -66,11 +78,10 @@ public class RecordingHoldInteraction : InteractiveObjectBehaviour
     }
     private void RefreshFeedback()
     {
-        float progress = Mathf.Min(elapsed, PauseStart) + Mathf.Max(0, elapsed - PauseEnd);
-        if (holdProgress != null) holdProgress.fillAmount = progress / (PauseStart + FinishTime - PauseEnd);
+        if (holdProgress != null) holdProgress.fillAmount = Mathf.Clamp01(elapsed / FinishTime);
         if (holdLabel != null) holdLabel.text = LoopState.MicContinueAction ? "已完成" : holding ? "继续按住" : elapsed > 0 ? "按住续接" : "按住继续";
         if (!SecondLoop || recordingThought == null) return;
-        recordingThought.text = elapsed <= 0 && !holding ? "" : elapsed < PauseEnd ? "我刚才……" : elapsed < FinishTime
+        recordingThought.text = elapsed <= 0 && !holding ? "" : elapsed < 2f ? "我刚才……" : elapsed < FinishTime
             ? "我刚才……忘词了。" : "我刚才……忘词了。\n但我还可以继续说下去。";
     }
     protected override void CancelInput() { ReleaseHold(); }

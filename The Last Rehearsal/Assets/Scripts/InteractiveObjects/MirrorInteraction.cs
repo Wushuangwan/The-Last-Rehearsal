@@ -27,15 +27,27 @@ public class MirrorInteraction : InteractiveObjectBehaviour
     private bool hasShownMirrorDragIntro;
     private bool reportPending;
     private Coroutine reflectionCoroutine;
+    private SpriteRenderer stagePreview;
+    private SceneBackground sceneBackground;
 
     private void Awake()
     {
-        if (reflectionView != null) reflectionStartPosition = reflectionView.position;
+        if (reflectionView != null)
+        {
+            reflectionStartPosition = reflectionView.position;
+            var preview = reflectionView.Find("StagePreview");
+            if (preview != null)
+            {
+                stagePreview = preview.GetComponent<SpriteRenderer>();
+                preview.gameObject.SetActive(false);
+                sceneBackground = FindObjectOfType<SceneBackground>();
+            }
+        }
     }
     protected override void RestoreState()
     {
         currentLoop = LoopState.CurrentLoop;
-        if (reflectionView != null)
+        if (reflectionView != null && stagePreview == null)
             reflectionView.position = reflectionStartPosition + Vector3.left * Mathf.Clamp(Read("reflection.offset"), 0f, dragDistance);
         int step = Mathf.Min(LoopState.GetOldActionCount(Id), 3) - 1;
         if (step >= 0)
@@ -43,9 +55,9 @@ public class MirrorInteraction : InteractiveObjectBehaviour
             if (characterSprite != null && step < characterFrames.Length) characterSprite.sprite = characterFrames[step];
             if (reflectionSprite != null && step < reflectionFrames.Length) reflectionSprite.sprite = reflectionFrames[step];
         }
-        if (finalTrail != null) finalTrail.SetActive(LoopState.GetOldActionCount(Id) >= 3);
-        if (SecondLoop) onMirrorText?.Invoke(LoopState.MirrorCompleted
-            ? "可演出不只有我站着的这一小块地方。"
+        if (finalTrail != null) finalTrail.SetActive(stagePreview == null && LoopState.GetOldActionCount(Id) >= 3);
+        if (SecondLoop && LoopState.MirrorCompleted) ShowStageAngle();
+        if (SecondLoop) onMirrorText?.Invoke(ReadOnly || LoopState.MirrorCompleted ? ""
             : Read("reflection.offset") > 0 ? "我一直盯着自己的表情。" : "");
     }
     private void OnMouseDown()
@@ -54,7 +66,8 @@ public class MirrorInteraction : InteractiveObjectBehaviour
         if (!SecondLoop) { FirstLoopInteraction(); return; }
         if (reflectionView == null || LoopState.MirrorCompleted || !TryPointer(out dragStartMouse)) return;
         pressed = true;
-        if (reflectionView != null) dragStartPosition = reflectionView.position;
+        dragStartPosition = stagePreview == null ? reflectionView.position
+            : reflectionStartPosition + Vector3.left * Read("reflection.offset");
     }
     private void FirstLoopInteraction()
     {
@@ -77,7 +90,7 @@ public class MirrorInteraction : InteractiveObjectBehaviour
         ReportMirrorOldAction();
         if (reportPending) { reportPending = false; yield break; }
         reflectionSprite.sprite = reflectionFrames[step];
-        if (finalTrail != null) finalTrail.SetActive(LoopState.GetOldActionCount(Id) >= 3);
+        if (finalTrail != null) finalTrail.SetActive(stagePreview == null && LoopState.GetOldActionCount(Id) >= 3);
         onMirrorText?.Invoke(Lines[step]);
         // 兼容场景中已有 ReportMirrorOldAction 绑定；pending 已清除，不会重复计数。
         onOldActionCompleted?.Invoke();
@@ -93,7 +106,7 @@ public class MirrorInteraction : InteractiveObjectBehaviour
         float offset = point.x - dragStartMouse.x;
         Vector3 position = dragStartPosition;
         position.x = Mathf.Clamp(position.x + offset, reflectionStartPosition.x - dragDistance, reflectionStartPosition.x);
-        reflectionView.position = position;
+        if (stagePreview == null) reflectionView.position = position;
         Save("reflection.offset", reflectionStartPosition.x - position.x);
         if (!hasShownMirrorDragIntro && position.x < dragStartPosition.x)
         {
@@ -106,13 +119,25 @@ public class MirrorInteraction : InteractiveObjectBehaviour
         if (!pressed) return;
         pressed = false;
         if (!CanUse || !SecondLoop) return;
-        if (reflectionView == null || reflectionView.position.x > reflectionStartPosition.x - dragDistance + 0.01f) return;
+        if (reflectionView == null) return;
+        float offset = Mathf.Max(Read("reflection.offset"), reflectionStartPosition.x - reflectionView.position.x);
+        if (offset < dragDistance - 0.01f) return;
         if (CompleteNew())
         {
             Save("reflection.offset", dragDistance);
-            onMirrorText?.Invoke("可演出不只有我站着的这一小块地方。");
+            ShowStageAngle();
+            onMirrorText?.Invoke("");
             onMirrorNewActionCompleted?.Invoke();
         }
+    }
+    private void ShowStageAngle()
+    {
+        if (stagePreview == null || stagePreview.sprite == null || sceneBackground == null) return;
+        reflectionView.gameObject.SetActive(false);
+        foreach (var visual in GetComponentsInChildren<SpriteRenderer>(true))
+            visual.enabled = false;
+        if (characterSprite != null) characterSprite.enabled = false;
+        sceneBackground.ShowFittedSprite(stagePreview.sprite);
     }
     private bool TryPointer(out Vector3 point)
     {

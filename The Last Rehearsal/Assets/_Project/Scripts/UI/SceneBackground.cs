@@ -11,8 +11,20 @@ public sealed class SceneBackground : MonoBehaviour
 {
     [SerializeField] private Camera targetCamera;
     [SerializeField] private bool autoFit = true;
+    [SerializeField] private SpriteRenderer foreground;
+    [SerializeField, Min(1f)] private float framingZoom = 1f;
+    [SerializeField] private Vector2 framingOffset;
 
     private SpriteRenderer backgroundRenderer;
+
+    public void ShowFittedSprite(Sprite sprite)
+    {
+        if (foreground != null) foreground.enabled = false;
+        if (backgroundRenderer == null) backgroundRenderer = GetComponent<SpriteRenderer>();
+        backgroundRenderer.sprite = sprite;
+        autoFit = true;
+        FitToCamera();
+    }
 
     private void OnEnable()
     {
@@ -45,12 +57,13 @@ public sealed class SceneBackground : MonoBehaviour
 
         // Cover the camera view, preserving the original image ratio (crop, never stretch).
         // Backgrounds are scene-root objects, so local scale is also their world scale.
-        var scale = Mathf.Max(height * targetCamera.aspect / bounds.size.x, height / bounds.size.y);
+        var scale = Mathf.Max(height * targetCamera.aspect / bounds.size.x, height / bounds.size.y)
+            * Mathf.Max(1f, framingZoom);
         var desiredScale = new Vector3(scale, scale, 1f);
         var cameraPosition = targetCamera.transform.position;
         var desiredPosition = new Vector3(
-            cameraPosition.x - bounds.center.x * scale,
-            cameraPosition.y - bounds.center.y * scale,
+            cameraPosition.x - bounds.center.x * scale + framingOffset.x * height,
+            cameraPosition.y - bounds.center.y * scale + framingOffset.y * height,
             transform.position.z);
 
         // Avoid needless scene edits when the camera and sprite have not changed.

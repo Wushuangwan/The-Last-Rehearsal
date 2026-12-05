@@ -12,6 +12,8 @@ public class MetronomeInteraction : InteractiveObjectBehaviour, IPointerDownHand
     [SerializeField] private GameObject stopButton;
     [SerializeField] private GameObject holdArea;
     [SerializeField] private AudioSource tickAudio;
+    [SerializeField] private Sprite knobArtwork;
+    [SerializeField] private SpriteRenderer metronomeArtwork;
     [SerializeField] private UnityEvent onOldActionCompleted;
     [SerializeField] private UnityEvent onNewActionCompleted;
     protected override ObjectId Id => ObjectId.Metronome;
@@ -25,10 +27,52 @@ public class MetronomeInteraction : InteractiveObjectBehaviour, IPointerDownHand
     private bool playing;
     private int adjustmentCount;
     private bool holding;
+    private Sprite knobSprite;
+    private Texture2D knobTexture;
     private void Awake()
     {
         slider = GetComponent<Slider>();
         slider.minValue = 60; slider.maxValue = 160; slider.wholeNumbers = true;
+        if (knobArtwork != null && knobArtwork.texture.isReadable && slider.targetGraphic is Image handle)
+        {
+            const int width = 34, height = 46;
+            var pixels = knobArtwork.texture.GetPixels(523, 297, width, height);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var pixel = pixels[i];
+                // Remove the white paper surrounding the knob in the supplied JPEG.
+                pixel.a = 1f - Mathf.InverseLerp(0.76f, 0.97f, Mathf.Min(pixel.r, Mathf.Min(pixel.g, pixel.b)));
+                pixels[i] = pixel;
+            }
+            knobTexture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            knobTexture.SetPixels(pixels);
+            knobTexture.Apply(false, true);
+            knobSprite = Sprite.Create(knobTexture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f));
+            handle.sprite = knobSprite;
+            handle.type = Image.Type.Simple;
+            handle.preserveAspect = true;
+        }
+    }
+    private void LateUpdate()
+    {
+        if (metronomeArtwork == null || metronomeArtwork.sprite == null || Camera.main == null) return;
+        var rect = (RectTransform)transform;
+        var parent = (RectTransform)rect.parent;
+        var bounds = metronomeArtwork.sprite.bounds;
+        var canvas = GetComponentInParent<Canvas>().rootCanvas;
+        var uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        var railX = bounds.center.x;
+        var top = metronomeArtwork.transform.TransformPoint(railX, bounds.max.y - bounds.size.y * 0.22f, 0);
+        var bottom = metronomeArtwork.transform.TransformPoint(railX, bounds.max.y - bounds.size.y * 0.60f, 0);
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, Camera.main.WorldToScreenPoint(top), uiCamera, out var upper) ||
+            !RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, Camera.main.WorldToScreenPoint(bottom), uiCamera, out var lower)) return;
+        rect.anchoredPosition = (upper + lower) * 0.5f - parent.rect.center;
+        rect.sizeDelta = new Vector2(36f, Mathf.Abs(upper.y - lower.y) + 20f);
+    }
+    private void OnDestroy()
+    {
+        if (knobSprite != null) Destroy(knobSprite);
+        if (knobTexture != null) Destroy(knobTexture);
     }
     protected override void RestoreState()
     {

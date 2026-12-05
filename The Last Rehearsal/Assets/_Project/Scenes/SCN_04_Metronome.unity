@@ -156,6 +156,8 @@ MonoBehaviour:
   thoughtText: {fileID: 495670979}
   stopButton: {fileID: 951308375}
   holdArea: {fileID: 798727585}
+  knobArtwork: {fileID: 21300000, guid: a1dcab2fb7b0437e8c565ebd59527338, type: 3}
+  metronomeArtwork: {fileID: 1089098844}
   tickAudio: {fileID: 0}
   onOldActionCompleted:
     m_PersistentCalls:
@@ -163,7 +165,6 @@ MonoBehaviour:
   onNewActionCompleted:
     m_PersistentCalls:
       m_Calls: []
-  testSecondLoop: 0
 --- !u!114 &173359404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -236,7 +237,7 @@ RectTransform:
   m_GameObject: {fileID: 173359402}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.5, y: 1.5, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 597627470}
@@ -246,8 +247,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -131, y: 43.7}
-  m_SizeDelta: {x: 30, y: 200}
+  m_AnchoredPosition: {x: 0, y: 42}
+  m_SizeDelta: {x: 36, y: 190}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &196443799
 GameObject:
@@ -671,14 +672,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 0}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -801,8 +802,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.000030518, y: 2.2327}
-  m_SizeDelta: {x: 950, y: 654.47}
+  m_AnchoredPosition: {x: -338, y: 39}
+  m_SizeDelta: {x: 215, y: 250}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &798727587
 MonoBehaviour:
@@ -947,7 +948,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 922845657}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -1200,7 +1201,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 303, y: 55}
+  m_AnchoredPosition: {x: 289, y: 47}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1023188426
@@ -1266,6 +1267,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetCamera: {fileID: 933937448}
   autoFit: 1
+  framingZoom: 1
+  framingOffset: {x: 0, y: 0}
 --- !u!212 &1089098844
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -1307,7 +1310,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: -1000
-  m_Sprite: {fileID: 21300000, guid: 1c66b873fc594053a0a248b4ff6017a8, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 7d8367496f32e524fa565f8b741bf049, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1328,7 +1331,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 10}
-  m_LocalScale: {x: 0.9259259, y: 0.9259259, z: 1}
+  m_LocalScale: {x: 1.6474464, y: 1.6474464, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1341,6 +1344,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 472326716061483671, guid: 150cab8c00611ac4491526671f156659, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5530381671719908838, guid: 150cab8c00611ac4491526671f156659, type: 3}
       propertyPath: m_Name
       value: Metronome
@@ -1883,7 +1890,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 183, y: -202}
+  m_AnchoredPosition: {x: 305.6, y: -23}
   m_SizeDelta: {x: 193.1949, y: 58.9307}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &2086759130

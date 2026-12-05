@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using UnityEngine;
+using TMPro;
 using UnityEngine.UI;
 
 /// <summary>七场景共享 Canvas、准备区导航和一周目剧情入口。</summary>
@@ -29,6 +30,10 @@ public sealed partial class SceneHud : MonoBehaviour
     private Coroutine endingSequence;
     private GamePhase? handledEndingPhase;
     private GameManager manager;
+    private TMP_Text objectThought;
+    private Text thoughtCaption;
+    private static readonly Color Velvet = new Color(0.18f, 0.105f, 0.14f, 0.94f);
+    private static readonly Color Paper = new Color(0.98f, 0.91f, 0.81f);
     private static readonly Color Gold = new Color(0.84f, 0.69f, 0.43f);
     private static readonly Color Dim = new Color(0.27f, 0.27f, 0.25f);
 
@@ -37,6 +42,7 @@ public sealed partial class SceneHud : MonoBehaviour
     {
         manager = GameManager.EnsureInstance();
         manager.SceneReady += OnSceneReady;
+        StyleStageInterface();
         CreatePreviewControls();
         primary.onClick.AddListener(OnPrimary);
         menu.onClick.AddListener(manager.ReturnToMenu);
@@ -54,6 +60,72 @@ public sealed partial class SceneHud : MonoBehaviour
             narrative.Initialize(manager, dialogue, hint, primary, stageShade);
         }
         else HandleEndingPhase();
+    }
+    private void StyleStageInterface()
+    {
+        foreach (var panel in new[] { actionCard, navigationRoot, transform.Find("DialoguePanel")?.gameObject })
+            if (panel != null && panel.TryGetComponent<Image>(out var image)) image.color = Velvet;
+        developmentNote.gameObject.SetActive(false);
+        foreach (var label in FindObjectsOfType<TMP_Text>(true))
+        {
+            if (label.gameObject.scene != gameObject.scene) continue;
+            if (label.name != "MirrorTestText" && label.name != "ScriptThoughtText" &&
+                label.name != "MetronomeThought" && label.name != "RecordingThought" &&
+                label.name != "LightingThought") continue;
+            objectThought = label;
+            label.enabled = false;
+        }
+        foreach (var button in FindObjectsOfType<Button>(true))
+        {
+            if (button.gameObject.scene != gameObject.scene) continue;
+            switch (button.name)
+            {
+                case "RecordButton":
+                case "PauseCard":
+                case "BreatheCard":
+                case "ContinueCard":
+                case "PageCorner":
+                case "NextLine":
+                    if (button.targetGraphic == null) break;
+                    button.targetGraphic.color = Velvet;
+                    foreach (var label in button.GetComponentsInChildren<Text>(true)) label.color = Paper;
+                    foreach (var label in button.GetComponentsInChildren<TMP_Text>(true)) label.color = Paper;
+                    break;
+            }
+        }
+        if (objectThought == null) return;
+        var card = new GameObject("ObjectThoughtCaption", typeof(RectTransform), typeof(Image));
+        var rect = (RectTransform)card.transform;
+        rect.SetParent(transform, false);
+        rect.anchorMin = new Vector2(0.025f, 1f);
+        rect.anchorMax = new Vector2(0.33f, 1f);
+        rect.offsetMin = new Vector2(0, -242);
+        rect.offsetMax = new Vector2(0, -160);
+        var backdrop = card.GetComponent<Image>();
+        backdrop.color = Velvet;
+        backdrop.raycastTarget = false;
+        thoughtCaption = Instantiate(hint, rect, false);
+        thoughtCaption.rectTransform.anchorMin = Vector2.zero;
+        thoughtCaption.rectTransform.anchorMax = Vector2.one;
+        thoughtCaption.rectTransform.offsetMin = new Vector2(18, 8);
+        thoughtCaption.rectTransform.offsetMax = new Vector2(-18, -8);
+        thoughtCaption.color = Paper;
+        thoughtCaption.alignment = TextAnchor.MiddleLeft;
+        thoughtCaption.resizeTextForBestFit = true;
+        thoughtCaption.resizeTextMinSize = 16;
+        thoughtCaption.resizeTextMaxSize = 24;
+        thoughtCaption.raycastTarget = false;
+        card.SetActive(false);
+    }
+    private void LateUpdate()
+    {
+        if (thoughtCaption == null || objectThought == null || manager == null) return;
+        string line = objectThought.text;
+        bool show = !manager.IsBusy && !manager.IsScenePreview && !dialogue.IsRunning
+            && LoopState.Phase != GamePhase.EndingExplore && !string.IsNullOrWhiteSpace(line);
+        if (show && thoughtCaption.text != line) thoughtCaption.text = line;
+        var card = thoughtCaption.transform.parent.gameObject;
+        if (card.activeSelf != show) card.SetActive(show);
     }
     private void OnDisable()
     {
@@ -107,6 +179,8 @@ public sealed partial class SceneHud : MonoBehaviour
         developmentNote.text = "七场景联调 · 一周目剧情 / 二周目交互";
         if (phase == GamePhase.Menu)
         {
+            stageShade.transform.SetAsFirstSibling();
+            stageShade.alpha = 0.8f;
             heading.text = "最后一遍排练";
             hint.text = "灯亮之前，先给自己一点时间。";
             primaryLabel.text = "开始排练";
@@ -116,7 +190,11 @@ public sealed partial class SceneHud : MonoBehaviour
             hint.text = "舞台很安静。按下开关，让灯亮起来。";
             primaryLabel.text = "打开舞台灯";
             primary.gameObject.SetActive(!prologueStarted);
-            if (!prologueStarted) stageShade.alpha = 0.8f;
+            if (!prologueStarted)
+            {
+                stageShade.transform.SetAsFirstSibling();
+                stageShade.alpha = 0.8f;
+            }
             if (manager.Settings.usesPlaceholderDialogue) developmentNote.text = "开场六句为临时程序文案；最终台词后续在 CFG_Flow 中替换。";
         }
         else if (phase == GamePhase.Preparation)
@@ -185,8 +263,8 @@ public sealed partial class SceneHud : MonoBehaviour
         switch (LoopState.CurrentScene)
         {
             case SceneId.Mirror:
-                return LoopState.MirrorCompleted ? "镜面已移开，已计入上场进度。"
-                    : "提示：按住镜面向左拖到尽头，再松手。";
+                return LoopState.MirrorCompleted ? "已切换到舞台视角，已计入上场进度。"
+                    : "提示：按住镜面向左拖到尽头，松手切换视角。";
             case SceneId.Script:
                 return LoopState.ScriptNewAction ? "词条已放好。"
                     : LoopState.ReadNumber(ObjectId.Script, "script.margin") > 0
@@ -199,7 +277,7 @@ public sealed partial class SceneHud : MonoBehaviour
                     : "提示：先点击停止，再连续按住长按区2秒。";
             case SceneId.Recording:
                 return LoopState.MicContinueAction ? "已完成：录音长按续接。"
-                    : "提示：长按累计4秒，中间停顿也请按住；可松手续接。";
+                    : "按住继续，累计4秒。松手后可从原进度接上。";
             case SceneId.Lighting:
                 return LoopState.SpotlightWidened ? "光束已扩大，完成后保持当前范围。"
                     : "提示：向右拖动光束边缘手柄，扩大照亮范围。";

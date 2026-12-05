@@ -7,7 +7,7 @@ public sealed class CanvasFont : MonoBehaviour
     private Font runtimeFont;
     private void Awake()
     {
-        runtimeFont = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Arial" }, 32);
+        runtimeFont = Font.CreateDynamicFontFromOSFont(new[] { "Noto Sans CJK SC", "Microsoft YaHei UI", "Microsoft YaHei", "SimHei" }, 32);
         if (runtimeFont == null) return;
         foreach (var text in GetComponentsInChildren<Text>(true)) text.font = runtimeFont;
     }

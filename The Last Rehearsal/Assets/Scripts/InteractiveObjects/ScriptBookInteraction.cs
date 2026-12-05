@@ -8,6 +8,7 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
     [SerializeField] private GameObject[] highlightLayers = new GameObject[3];
     [SerializeField] private TMP_Text thoughtText;
     [SerializeField] private GameObject pageCorner;
+    [SerializeField] private Sprite eraserArtwork;
     protected override ObjectId Id => ObjectId.Script;
     private static readonly string[] Thoughts = { "就是这一句。", "我明明背过很多遍。", "这次一定要记住，不能再忘。" };
     private int visibleLayers = 1;
@@ -16,6 +17,7 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
     private Vector3 strokeStart;
     private Button cornerButton;
     private Button eraserButton;
+    private Sprite eraserIcon;
     private ScriptWordCard[] wordCards;
 
     private void Awake()
@@ -25,11 +27,29 @@ public class ScriptBookInteraction : InteractiveObjectBehaviour
             for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
                 if (button.onClick.GetPersistentTarget(i) == this
                     && button.onClick.GetPersistentMethodName(i) == nameof(EraseTopHighlight)) eraserButton = button;
+        if (eraserArtwork != null && eraserButton != null && eraserButton.image != null)
+        {
+            var source = eraserArtwork.rect;
+            // Crop the painted eraser from the alternate book art, in texture coordinates.
+            var crop = new Rect(source.x + source.width * 138f / 1080f,
+                source.y + source.height * 37f / 607f,
+                source.width * 153f / 1080f, source.height * 156f / 607f);
+            eraserIcon = Sprite.Create(eraserArtwork.texture, crop, new Vector2(0.5f, 0.5f));
+            eraserButton.image.sprite = eraserIcon;
+            eraserButton.image.type = Image.Type.Simple;
+            eraserButton.image.preserveAspect = true;
+            var label = eraserButton.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.gameObject.SetActive(false);
+        }
         if (pageCorner != null)
         {
             cornerButton = pageCorner.GetComponent<Button>();
             if (cornerButton != null) cornerButton.onClick.AddListener(OpenPageCorner);
         }
+    }
+    private void OnDestroy()
+    {
+        if (eraserIcon != null) Destroy(eraserIcon);
     }
     protected override void RestoreState()
     {
