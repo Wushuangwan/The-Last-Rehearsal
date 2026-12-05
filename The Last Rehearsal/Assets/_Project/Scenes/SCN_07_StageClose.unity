@@ -379,6 +379,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetCamera: {fileID: 933937448}
   autoFit: 1
+  loopFrames:
+  - {fileID: 21300000, guid: be067aa30bef4dd0ad9779c300000001, type: 3}
+  - {fileID: 21300000, guid: be067aa30bef4dd0ad9779c300000002, type: 3}
+  - {fileID: 21300000, guid: be067aa30bef4dd0ad9779c300000003, type: 3}
   framingZoom: 1.45
   framingOffset: {x: 0, y: -0.13}
 --- !u!212 &1089098844

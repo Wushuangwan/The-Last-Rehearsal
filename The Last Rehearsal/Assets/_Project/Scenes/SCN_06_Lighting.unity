@@ -492,7 +492,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.8023659, b: 0, a: 1}
+  m_Color: {r: 1, g: 0.8023659, b: 0, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -516,7 +516,7 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 753125361}
-  m_CullTransparentMesh: 1
+  m_CullTransparentMesh: 0
 --- !u!224 &753125365
 RectTransform:
   m_ObjectHideFlags: 0
@@ -804,7 +804,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: -1000
-  m_Sprite: {fileID: 21300000, guid: 8e859d01f0174da0ab304608b5205122, type: 3}
+  m_Sprite: {fileID: 21300000, guid: be067aa30bef4dd0ad9779c300000009, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1275,7 +1275,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   lightBeam: {fileID: 2003795335}
+  beamArt: {fileID: 21300000, guid: be067aa30bef4dd0ad9779c300000005, type: 3}
+  consoleArt: {fileID: 0}
+  consoleKnobArt: {fileID: 21300000, guid: be067aa30bef4dd0ad9779c300000007, type: 3}
   stageShade: {fileID: 1399045904}
+  spotMaskShader: {fileID: 4800000, guid: 61a5c69ab45b4d22b02c282c8a53ae70, type: 3}
   beamHandle: {fileID: 753125361}
   positionSlider: {fileID: 620810892}
   lightSwitch: {fileID: 2016766630}
@@ -1658,7 +1662,7 @@ RectTransform:
   m_GameObject: {fileID: 2003795334}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.2923029, y: 0.26166394, z: 1}
+  m_LocalScale: {x: 1, y: 0.26166394, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 753125365}
@@ -1666,8 +1670,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -145.1, y: 28.5}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: 0, y: 110}
+  m_SizeDelta: {x: 100, y: 1900}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2003795336
 MonoBehaviour:
@@ -1849,8 +1853,8 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 232965913553400782, guid: a52c0a2cf4b561643a5e304db96c6121, type: 3}
-      propertyPath: m_Color.b
-      value: 0.15782593
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 232965913553400782, guid: a52c0a2cf4b561643a5e304db96c6121, type: 3}
       propertyPath: m_Color.g

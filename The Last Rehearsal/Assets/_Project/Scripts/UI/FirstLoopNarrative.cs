@@ -20,6 +20,7 @@ public sealed class FirstLoopNarrative : MonoBehaviour
     private bool frozen;
     private int lineClicks;
     private int restartClicks;
+    private SceneBackground loopBackground;
 
     public void Initialize(GameManager game, DialoguePresenter presenter, Text hint, Button source, CanvasGroup stageShade)
     {
@@ -102,6 +103,8 @@ public sealed class FirstLoopNarrative : MonoBehaviour
     }
     private IEnumerator LoopEnd()
     {
+        loopBackground = FindObjectOfType<SceneBackground>();
+        loopBackground?.ShowLoopFrame(0);
         removed[0] = removed[1] = removed[2] = true;
         caption.text = Sentence() + "\n\n我明明已经练习过了。";
         lineButton = MakeButton("LoopEndLine", "继续台词", 0, 2, AdvanceBrokenLine);
@@ -115,10 +118,17 @@ public sealed class FirstLoopNarrative : MonoBehaviour
             elapsed += Time.unscaledDeltaTime; yield return null;
         }
         frozen = true; lineButton.interactable = false;
+        loopBackground?.ShowLoopFrame(1);
         caption.text = Sentence() + "\n\n为什么每一次，都停在这里？";
         var rect = caption.GetComponent<RectTransform>(); Vector2 origin = rect.anchoredPosition;
+        bool showedFinalFrame = false;
         for (float t = 0; t < manager.Settings.loopEndFreezeSeconds; t += Time.unscaledDeltaTime)
         {
+            if (!showedFinalFrame && t >= manager.Settings.loopEndFreezeSeconds * 0.5f)
+            {
+                loopBackground?.ShowLoopFrame(2);
+                showedFinalFrame = true;
+            }
             rect.anchoredPosition = origin + Vector2.right * (Mathf.Sin(t * 45) * 1.5f);
             PulseRestart();
             yield return null;
@@ -154,6 +164,7 @@ public sealed class FirstLoopNarrative : MonoBehaviour
         removed[lineClicks % 3] = false; lineClicks++;
         if (lineClicks == 3)
         {
+            loopBackground?.ShowLoopFrame(1);
             removed[0] = removed[1] = removed[2] = true;
             lineButton.interactable = false;
             restartButton.gameObject.SetActive(true);

@@ -12,10 +12,20 @@ public sealed class SceneBackground : MonoBehaviour
     [SerializeField] private Camera targetCamera;
     [SerializeField] private bool autoFit = true;
     [SerializeField] private SpriteRenderer foreground;
+    [SerializeField] private Sprite[] loopFrames;
     [SerializeField, Min(1f)] private float framingZoom = 1f;
     [SerializeField] private Vector2 framingOffset;
 
     private SpriteRenderer backgroundRenderer;
+
+    public void ShowLoopFrame(int index)
+    {
+        if (loopFrames == null || index < 0 || index >= loopFrames.Length || loopFrames[index] == null) return;
+        // Each Loop frame already includes its close-up crop.
+        framingZoom = 1f;
+        framingOffset = Vector2.zero;
+        ShowFittedSprite(loopFrames[index]);
+    }
 
     public void ShowFittedSprite(Sprite sprite)
     {
