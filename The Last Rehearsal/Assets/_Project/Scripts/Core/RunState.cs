@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>纯运行状态；不依赖场景、MonoBehaviour 或存盘。所有写入在这里校验。</summary>
-public sealed class RunState
+public sealed partial class RunState
 {
     private readonly int[] oldCounts = new int[5];
     private readonly int[] loopCounts = new int[5];
@@ -14,8 +14,9 @@ public sealed class RunState
     public GamePhase Phase { get; private set; } = GamePhase.Menu;
     public bool InputLocked { get; private set; }
     public bool PerformanceContinue { get; private set; }
+    public int ReplayCount { get; private set; }
     public int OldActionCount { get { int n = 0; foreach (var v in oldCounts) n += v; return n; } }
-    public int NewActionCount { get { int n = 0; for (int i = 1; i < 5; i++) if (completed[i]) n++; return n; } }
+    public int NewActionCount { get { int n = 0; for (int i = 0; i < completed.Length; i++) if (completed[i]) n++; return n; } }
     public int ProgressLightCount => Math.Min(NewActionCount, 3);
     public bool CanEnterStage => !InputLocked && Phase == GamePhase.SecondLoopPreparation && NewActionCount >= 3;
     public bool CanInteract => !InputLocked && (Phase == GamePhase.Preparation || Phase == GamePhase.SecondLoopPreparation);
@@ -58,6 +59,13 @@ public sealed class RunState
         StateChanged?.Invoke();
         return true;
     }
+    public bool RegisterReplay()
+    {
+        if (InputLocked || Phase != GamePhase.Replay || CurrentScene != SceneId.Recording) return false;
+        ReplayCount++;
+        StateChanged?.Invoke();
+        return true;
+    }
     public void SetInputLocked(bool locked)
     {
         if (InputLocked == locked) return;
@@ -69,7 +77,7 @@ public sealed class RunState
         Array.Clear(oldCounts, 0, 5); Array.Clear(loopCounts, 0, 5); Array.Clear(completed, 0, 5);
         foreach (var values in memory) values.Clear();
         CurrentLoop = 1; CurrentScene = SceneId.StageWide; Phase = GamePhase.Menu;
-        InputLocked = false; PerformanceContinue = false;
+        InputLocked = false; PerformanceContinue = false; ReplayCount = 0;
         StateChanged?.Invoke();
     }
     public bool StartNewGame()
@@ -81,13 +89,14 @@ public sealed class RunState
         return true;
     }
     // 正式阶段边：不能以任意 SceneId/Phase 强制跳转；先预检资源，再调用。
-    public bool CanAdvance(GamePhase next)
+    public bool CanAdvance(GamePhase next, bool skipFirstLoopInterlude = false)
     {
         if (InputLocked) return false;
         switch (Phase)
         {
             case GamePhase.Prologue: return next == GamePhase.Preparation;
-            case GamePhase.KeywordFailure: return next == GamePhase.Replay;
+            case GamePhase.KeywordFailure: return next == (skipFirstLoopInterlude
+                ? GamePhase.SecondLoopPreparation : GamePhase.Replay);
             case GamePhase.Replay: return next == GamePhase.LoopEnd;
             case GamePhase.LoopEnd: return next == GamePhase.SecondLoopPreparation;
             case GamePhase.Performance: return next == GamePhase.PerformanceChoice;
@@ -109,9 +118,9 @@ public sealed class RunState
             default: return SceneId.StageWide;
         }
     }
-    public bool TryAdvance(GamePhase next)
+    public bool TryAdvance(GamePhase next, bool skipFirstLoopInterlude = false)
     {
-        if (!CanAdvance(next)) return false;
+        if (!CanAdvance(next, skipFirstLoopInterlude)) return false;
         if (next == GamePhase.SecondLoopPreparation)
         {
             CurrentLoop = 2;

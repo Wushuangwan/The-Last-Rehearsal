@@ -8,6 +8,8 @@ public static class LoopState
     public static int CurrentLoop => Data.CurrentLoop;
     public static GamePhase Phase => Data.Phase;
     public static SceneId CurrentScene => Data.CurrentScene;
+    public static int ReplayCount => Data.ReplayCount;
+    public static bool RegisterReplay() => !FlowBusy && Data.RegisterReplay();
     public static int OldActionCount => Data.OldActionCount;
     public static int NewActionCount => Data.NewActionCount;
     public static int ProgressLightCount => Data.ProgressLightCount;

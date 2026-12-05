@@ -5,8 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(Slider))]
-public class MetronomeInteraction : MonoBehaviour,
-    IPointerDownHandler, IPointerUpHandler
+public class MetronomeInteraction : InteractiveObjectBehaviour, IPointerDownHandler, IPointerUpHandler
 {
     [SerializeField] private TMP_Text bpmText;
     [SerializeField] private TMP_Text thoughtText;
@@ -15,173 +14,108 @@ public class MetronomeInteraction : MonoBehaviour,
     [SerializeField] private AudioSource tickAudio;
     [SerializeField] private UnityEvent onOldActionCompleted;
     [SerializeField] private UnityEvent onNewActionCompleted;
-
-    [Header("正式场景的一周目保持关闭，勾选可单独测试二周目")]
-    [SerializeField] private bool testSecondLoop;
-
-    private static readonly string[] AdjustmentLines =
-    {
-        "刚才是不是太快了？",
-        "还是慢一点比较好。",
-        "再调一下。"
-    };
-
+    protected override ObjectId Id => ObjectId.Metronome;
+    private static readonly string[] Lines = { "刚才是不是太快了？", "还是慢一点比较好。", "再调一下。" };
     private Slider slider;
     private int appliedBpm = 80;
-    private int adjustmentCount;
     private float nextTick;
     private float holdSeconds;
     private bool adjusting;
-    private bool secondLoop;
-    private bool playing;
     private bool stopped;
+    private bool playing;
+    private int adjustmentCount;
     private bool holding;
-    private bool completed;
-
     private void Awake()
     {
         slider = GetComponent<Slider>();
-        slider.minValue = 60;
-        slider.maxValue = 160;
-        slider.wholeNumbers = true;
-        slider.SetValueWithoutNotify(appliedBpm);
-        PreviewBpm(appliedBpm);
-
-        SetSecondLoop(testSecondLoop);
+        slider.minValue = 60; slider.maxValue = 160; slider.wholeNumbers = true;
     }
-
-    public void SetSecondLoop(bool active)
+    protected override void RestoreState()
     {
-        secondLoop = active;
-        adjusting = false;
-        stopped = false;
-        holding = false;
-        completed = false;
-        holdSeconds = 0f;
-        playing = !active;
-        nextTick = Time.time;
-
-        slider.interactable = true;
-
-        if (tickAudio != null)
-            tickAudio.Stop();
-
-        if (stopButton != null)
-            stopButton.SetActive(active);
-
-        if (holdArea != null)
-            holdArea.SetActive(false);
+        appliedBpm = Mathf.Clamp(Mathf.RoundToInt(Read("metronome.bpm", 80)), 60, 160);
+        stopped = SecondLoop && Read("metronome.stopped") > 0;
+        if (LoopState.MetronomeStopped) stopped = true;
+        playing = !stopped && (!SecondLoop || Read("metronome.secondLoopPlaying") > 0);
+        adjustmentCount = Mathf.RoundToInt(Read("metronome.secondLoopAdjustments"));
+        slider.SetValueWithoutNotify(appliedBpm); PreviewBpm(appliedBpm);
+        nextTick = Time.unscaledTime;
+        int count = SecondLoop ? adjustmentCount : LoopState.GetOldActionCount(Id);
+        if (thoughtText != null) thoughtText.text = LoopState.MetronomeStopped ? "我可以慢一点，也可以继续。"
+            : stopped ? "滴答声停下来了。" : count > 0 ? Lines[Mathf.Min(count - 1, 2)] : "";
+        RefreshAvailability();
     }
-
+    // 保留原 Inspector 可调用签名，模式取自正式状态，忽略外部测试开关。
+    public void SetSecondLoop(bool active) { RestoreState(); }
+    protected override void RefreshAvailability()
+    {
+        if (slider == null) return;
+        slider.interactable = CanUse && !stopped;
+        if (stopButton != null) stopButton.SetActive(SecondLoop && !ReadOnly && !stopped);
+        if (holdArea != null) holdArea.SetActive(SecondLoop && !ReadOnly && stopped && !LoopState.MetronomeStopped);
+        if (!CanUse && tickAudio != null) tickAudio.Stop();
+    }
     public void PreviewBpm(float value)
     {
-        if (bpmText != null)
-            bpmText.text = $"{Mathf.RoundToInt(value)} BPM";
+        if (bpmText != null) bpmText.text = $"{Mathf.RoundToInt(value)} BPM";
     }
-
     public void OnPointerDown(PointerEventData eventData)
     {
-        adjusting = eventData.button == PointerEventData.InputButton.Left
-            && slider.interactable;
+        adjusting = CanUse && slider.interactable && eventData.button == PointerEventData.InputButton.Left;
     }
-
     public void OnPointerUp(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left || !adjusting)
-            return;
-
+        if (eventData.button != PointerEventData.InputButton.Left || !adjusting) return;
         adjusting = false;
-        int newBpm = Mathf.RoundToInt(slider.value);
-
-        if (newBpm == appliedBpm)
-            return;
-
-        appliedBpm = newBpm;
+        if (!CanUse || stopped) return;
+        int bpm = Mathf.RoundToInt(slider.value);
+        if (bpm == appliedBpm || (!SecondLoop && !ReportOld())) return;
+        appliedBpm = bpm; Save("metronome.bpm", bpm); nextTick = Time.unscaledTime;
         playing = true;
-        nextTick = Time.time;
-        adjustmentCount++;
-
-        if (adjustmentCount <= AdjustmentLines.Length && thoughtText != null)
-            thoughtText.text = AdjustmentLines[adjustmentCount - 1];
-
-        if (!secondLoop)
-            onOldActionCompleted?.Invoke();
+        if (SecondLoop)
+        {
+            adjustmentCount++;
+            Save("metronome.secondLoopPlaying", 1);
+            Save("metronome.secondLoopAdjustments", adjustmentCount);
+        }
+        int count = SecondLoop ? adjustmentCount : LoopState.GetCurrentLoopOldActionCount(Id);
+        if (thoughtText != null && count <= Lines.Length) thoughtText.text = Lines[Mathf.Max(0, count - 1)];
+        if (!SecondLoop) onOldActionCompleted?.Invoke();
     }
-
     public void StopMetronome()
     {
-        if (!secondLoop || stopped || completed)
-            return;
-
-        stopped = true;
-        playing = false;
-        slider.interactable = false;
-
-        if (tickAudio != null)
-            tickAudio.Stop();
-
-        if (stopButton != null)
-            stopButton.SetActive(false);
-
-        if (holdArea != null)
-            holdArea.SetActive(true);
-
-        if (thoughtText != null)
-            thoughtText.text = "滴答声停下来了。";
+        if (!CanUse || !SecondLoop || stopped) return;
+        stopped = true; playing = false; Save("metronome.stopped", 1);
+        Save("metronome.secondLoopPlaying", 0);
+        if (tickAudio != null) tickAudio.Stop();
+        if (thoughtText != null) thoughtText.text = "滴答声停下来了。";
+        RefreshAvailability();
     }
-
     public void BeginHold()
     {
-        if (!secondLoop || !stopped || completed)
-            return;
-
-        holding = true;
-        holdSeconds = 0f;
-
-        if (thoughtText != null)
-            thoughtText.text = "原来安静的时候，我还能听见自己的呼吸。";
+        if (!CanUse || !SecondLoop || !stopped || LoopState.MetronomeStopped) return;
+        holding = true; holdSeconds = 0;
+        if (thoughtText != null) thoughtText.text = "原来安静的时候，我还能听见自己的呼吸。";
     }
-
-    public void CancelHold()
-    {
-        holding = false;
-        holdSeconds = 0f;
-    }
-
+    public void CancelHold() { holding = false; holdSeconds = 0; }
     private void Update()
     {
-        if (playing && tickAudio != null && tickAudio.clip != null
-            && Time.time >= nextTick)
+        if (!CanUse) { if (holding) CancelHold(); return; }
+        if (playing && !stopped && tickAudio != null && tickAudio.clip != null && Time.unscaledTime >= nextTick)
         {
-            tickAudio.PlayOneShot(tickAudio.clip);
-            nextTick = Time.time + 60f / appliedBpm;
+            tickAudio.PlayOneShot(tickAudio.clip); nextTick = Time.unscaledTime + 60f / appliedBpm;
         }
-
-        if (!holding)
-            return;
-
-        holdSeconds += Time.deltaTime;
-        if (holdSeconds < 2f)
-            return;
-
-        completed = true;
+        if (!holding) return;
+        holdSeconds += Time.unscaledDeltaTime;
+        if (holdSeconds < 2f) return;
         CancelHold();
-
-        if (holdArea != null)
-            holdArea.SetActive(false);
-
-        if (thoughtText != null)
-            thoughtText.text = "我可以慢一点，也可以继续。";
-
-        onNewActionCompleted?.Invoke();
+        if (!CompleteNew()) return;
+        if (thoughtText != null) thoughtText.text = "我可以慢一点，也可以继续。";
+        RefreshAvailability(); onNewActionCompleted?.Invoke();
     }
-
-    private void OnDisable()
+    protected override void CancelInput()
     {
-        adjusting = false;
-        CancelHold();
-
-        if (tickAudio != null)
-            tickAudio.Stop();
+        adjusting = false; CancelHold();
+        if (slider != null) slider.SetValueWithoutNotify(appliedBpm);
+        if (tickAudio != null) tickAudio.Stop();
     }
 }

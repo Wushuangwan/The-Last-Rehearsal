@@ -2,89 +2,74 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class ScriptWordCard : MonoBehaviour,
-    IBeginDragHandler, IDragHandler, IEndDragHandler
+public class ScriptWordCard : InteractiveObjectBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [SerializeField] private RectTransform dropArea;
     [SerializeField] private CanvasGroup wordPanel;
     [SerializeField] private TMP_Text thoughtText;
-
+    protected override ObjectId Id => ObjectId.Script;
     private RectTransform card;
     private RectTransform cardParent;
     private Vector2 homePosition;
     private Vector2 grabOffset;
     private bool dragging;
-
+    private int Choice => name.Contains("Pause") ? 1 : name.Contains("Breathe") ? 2 : 3;
+    // 场景中的 SecondLoopPanel 默认关闭；由台词本在正式场景准备时唤醒。
+    public void PreparePanelForPhase()
+    {
+        if (wordPanel != null) wordPanel.gameObject.SetActive(SecondLoop);
+    }
     private void Awake()
     {
-        card = (RectTransform)transform;
-        cardParent = (RectTransform)card.parent;
+        card = (RectTransform)transform; cardParent = (RectTransform)card.parent;
+        homePosition = card.anchoredPosition;
     }
-
+    protected override void RestoreState()
+    {
+        card.anchoredPosition = homePosition;
+        if (Mathf.RoundToInt(Read("script.word")) == Choice && dropArea != null) PlaceCard();
+        RefreshAvailability();
+    }
+    protected override void RefreshAvailability()
+    {
+        if (wordPanel == null) return;
+        bool visible = SecondLoop && Read("script.margin") > 0;
+        wordPanel.alpha = visible ? 1 : 0;
+        wordPanel.interactable = visible && CanUse && !LoopState.ScriptNewAction;
+        wordPanel.blocksRaycasts = wordPanel.interactable;
+    }
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (dropArea == null || wordPanel == null || !wordPanel.blocksRaycasts)
-        {
-            return;
-        }
-
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            cardParent, eventData.position, eventData.pressEventCamera,
-            out Vector2 pointerPosition))
-        {
-            return;
-        }
-
-        homePosition = card.anchoredPosition;
-        grabOffset = homePosition - pointerPosition;
-        dragging = true;
-        card.SetAsLastSibling();
+        if (!CanUse || !SecondLoop || LoopState.ScriptNewAction || dropArea == null || wordPanel == null
+            || !wordPanel.blocksRaycasts || eventData.button != PointerEventData.InputButton.Left) return;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(cardParent, eventData.position,
+            eventData.pressEventCamera, out Vector2 pointer)) return;
+        grabOffset = card.anchoredPosition - pointer;
+        dragging = true; card.SetAsLastSibling();
     }
-
     public void OnDrag(PointerEventData eventData)
     {
-        if (dragging && RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            cardParent, eventData.position, eventData.pressEventCamera,
-            out Vector2 pointerPosition))
-        {
-            card.anchoredPosition = pointerPosition + grabOffset;
-        }
+        if (!CanUse) { CancelInput(); return; }
+        if (dragging && RectTransformUtility.ScreenPointToLocalPointInRectangle(cardParent,
+            eventData.position, eventData.pressEventCamera, out Vector2 pointer)) card.anchoredPosition = pointer + grabOffset;
     }
-
     public void OnEndDrag(PointerEventData eventData)
     {
-        if (!dragging)
-        {
-            return;
-        }
-
+        if (!dragging) return;
         dragging = false;
-
-        if (!RectTransformUtility.RectangleContainsScreenPoint(
-            dropArea, eventData.position, eventData.pressEventCamera))
-        {
-            card.anchoredPosition = homePosition;
-            return;
-        }
-
-        // 把词条中心贴到放置区中心，三张卡同时停止接收输入。
-        card.position += dropArea.TransformPoint(dropArea.rect.center)
-            - card.TransformPoint(card.rect.center);
-        wordPanel.blocksRaycasts = false;
-        wordPanel.interactable = false;
-
-        if (thoughtText != null)
-        {
-            thoughtText.text = "我不需要把所有痕迹都擦掉。";
-        }
+        if (!CanUse || !RectTransformUtility.RectangleContainsScreenPoint(dropArea, eventData.position,
+            eventData.pressEventCamera) || !CompleteNew()) { card.anchoredPosition = homePosition; return; }
+        Save("script.word", Choice);
+        PlaceCard(); RefreshAvailability();
+        if (thoughtText != null) thoughtText.text = "我不需要把所有痕迹都擦掉。";
     }
-
-    private void OnDisable()
+    private void PlaceCard()
     {
-        if (dragging)
-        {
-            card.anchoredPosition = homePosition;
-            dragging = false;
-        }
+        card.position += dropArea.TransformPoint(dropArea.rect.center) - card.TransformPoint(card.rect.center);
+    }
+    protected override void CancelInput()
+    {
+        if (dragging && card != null) card.anchoredPosition = homePosition;
+        dragging = false;
     }
 }

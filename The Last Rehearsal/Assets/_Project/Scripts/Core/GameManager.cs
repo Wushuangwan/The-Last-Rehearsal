@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(-200)]
-public sealed class GameManager : MonoBehaviour
+public sealed partial class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
     [SerializeField] private FlowSettings settings;
@@ -63,8 +63,9 @@ public sealed class GameManager : MonoBehaviour
     public bool RequestPhase(GamePhase next)
     {
         var target = RunState.SceneForPhase(next);
-        if (IsBusy || IsScenePreview || !LoopState.Data.CanAdvance(next) || !CheckScene(target)) return false;
-        return BeginTransition(target, () => LoopState.Data.TryAdvance(next));
+        bool skipInterlude = settings.skipFirstLoopInterlude;
+        if (IsBusy || IsScenePreview || !LoopState.Data.CanAdvance(next, skipInterlude) || !CheckScene(target)) return false;
+        return BeginTransition(target, () => LoopState.Data.TryAdvance(next, skipInterlude));
     }
     public void StartNewGame()
     {

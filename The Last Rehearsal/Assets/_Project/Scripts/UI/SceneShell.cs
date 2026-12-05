@@ -81,7 +81,7 @@ public sealed class SceneShell : MonoBehaviour
         var columnWidth = innerWidth / 3f;
         DrawStat(new Rect(left, y, columnWidth, 44f), "当前周目", "第 " + LoopState.CurrentLoop + " 遍");
         DrawStat(new Rect(left + columnWidth, y, columnWidth, 44f), "旧操作", LoopState.OldActionCount + " 次");
-        DrawStat(new Rect(left + columnWidth * 2f, y, columnWidth, 44f), "新交互", LoopState.NewActionCount + " / 4");
+        DrawStat(new Rect(left + columnWidth * 2f, y, columnWidth, 44f), "新交互", LoopState.NewActionCount + " / 5");
         y += 62f;
         DrawActions(new Rect(left, y, innerWidth, actionHeight));
         GUI.Label(new Rect(left, panel.yMax - 33f, innerWidth, 16f), "开发预览  /  流程占位", smallStyle);

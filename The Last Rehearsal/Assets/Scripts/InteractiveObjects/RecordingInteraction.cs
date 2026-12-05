@@ -4,185 +4,89 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-public class RecordingInteraction : MonoBehaviour
+public class RecordingInteraction : InteractiveObjectBehaviour
 {
-    [Header("录制界面")]
     [SerializeField] private Button recordButton;
     [SerializeField] private TMP_Text recordButtonLabel;
     [SerializeField] private GameObject recordIndicator;
     [SerializeField] private GameObject[] waveformLayers = new GameObject[3];
     [SerializeField] private TMP_Text recordingThought;
-
-    [Header("流程上报")]
     [SerializeField] private UnityEvent onOldActionCompleted;
-
-    [Header("回放")]
     [SerializeField] private AudioSource replayAudio;
-    [SerializeField] private bool testReplay;
-
-    private static readonly string[] RecordingThoughts =
-    {
-        "喂？听得到吗？",
-        "再说一次。",
-        "刚才那个停顿不能有。"
-    };
-
-    private static readonly string[] ReplayThoughts =
-    {
-        "就是这里。",
-        "如果我再听一次，也许能发现问题。",
-        "再听一次。"
-    };
-
+    protected override ObjectId Id => ObjectId.Microphone;
+    public int CompletedReplayCount { get; private set; }
+    private static readonly string[] RecordingLines = { "喂？听得到吗？", "再说一次。", "刚才那个停顿不能有。" };
+    private static readonly string[] ReplayLines = { "就是这里。", "如果我再听一次，也许能发现问题。", "再听一次。" };
     private bool recording;
-    private bool replayMode;
-    private int completedTakes;
-    private int replayCount;
     private Coroutine replayRoutine;
-
-    private void Start()
+    private bool PlaybackMode => LoopState.Phase == GamePhase.Replay;
+    protected override void RestoreState()
     {
-        if (recordButton == null || recordButtonLabel == null ||
-            recordIndicator == null || recordingThought == null ||
-            waveformLayers == null ||
-            waveformLayers.Length != RecordingThoughts.Length)
+        recording = false;
+        RefreshWaveforms(); RefreshAvailability();
+        if (recordingThought != null && LoopState.Phase == GamePhase.Replay) recordingThought.text = "";
+        else if (recordingThought != null && !SecondLoop)
         {
-            Debug.LogError("请检查 RecordingUI 的按钮、文字、红灯和三个波形槽。", this);
-            enabled = false;
-            return;
-        }
-
-        foreach (GameObject layer in waveformLayers)
-        {
-            if (layer == null)
-            {
-                Debug.LogError("请把三个波形对象依次拖进 Waveform Layers。", this);
-                enabled = false;
-                return;
-            }
-        }
-
-        recordButton.interactable = true;
-        recordButtonLabel.text = "开始录制";
-        recordIndicator.SetActive(false);
-        recordingThought.text = "";
-        RefreshWaveforms(0);
-
-        if (testReplay)
-        {
-            EnterReplayMode();
+            int takes = Mathf.RoundToInt(Read("recording.takes"));
+            recordingThought.text = takes > 0 ? RecordingLines[Mathf.Min(takes - 1, 2)] : "";
         }
     }
-
+    protected override void RefreshAvailability()
+    {
+        if (recordButton == null) return;
+        recordButton.interactable = !SecondLoop && (CanUse || CanReplay) && replayRoutine == null
+            && (PlaybackMode || Read("recording.takes") < RecordingLines.Length);
+        if (recordIndicator != null) recordIndicator.SetActive(recording);
+        if (recordButtonLabel != null && replayRoutine == null)
+            recordButtonLabel.text = ReadOnly ? "保留的录音" : PlaybackMode
+                ? (LoopState.ReplayCount == 0 ? "播放" : "重播")
+                : Read("recording.takes") >= RecordingLines.Length ? "录制完成"
+                : recording ? "停止录制" : "开始录制";
+    }
     public void ToggleRecording()
     {
-        if (!isActiveAndEnabled)
+        if (SecondLoop || (!CanUse && !CanReplay) || replayRoutine != null) return;
+        if (PlaybackMode)
         {
+            if (CanReplay ? !LoopState.RegisterReplay() : !ReportOld()) return;
+            replayRoutine = StartCoroutine(PlayReplay());
             return;
         }
-
-        if (replayMode)
-        {
-            if (replayRoutine == null)
-            {
-                replayRoutine = StartCoroutine(PlayReplay());
-            }
-
-            return;
-        }
-
-        if (completedTakes >= RecordingThoughts.Length)
-        {
-            return;
-        }
-
-        recording = !recording;
-        recordIndicator.SetActive(recording);
-
-        if (recording)
-        {
-            recordButtonLabel.text = "停止录制";
-            return;
-        }
-
-        // 一次开始加一次停止，才算完成一轮。
-        recordingThought.text = RecordingThoughts[completedTakes];
-        completedTakes++;
-        RefreshWaveforms(completedTakes);
-
-        bool finished = completedTakes == RecordingThoughts.Length;
-        recordButtonLabel.text = finished ? "录制完成" : "开始录制";
-        recordButton.interactable = !finished;
-
+        if (Read("recording.takes") >= RecordingLines.Length) return;
+        if (!recording) { recording = true; RefreshAvailability(); return; }
+        if (!ReportOld()) return;
+        recording = false;
+        int takes = LoopState.GetOldActionCount(Id);
+        Save("recording.takes", takes);
+        if (recordingThought != null) recordingThought.text = RecordingLines[Mathf.Min(takes - 1, 2)];
+        RefreshWaveforms(); RefreshAvailability();
         onOldActionCompleted?.Invoke();
     }
-
-    public void EnterReplayMode()
-    {
-        if (!isActiveAndEnabled || replayMode)
-        {
-            return;
-        }
-
-        replayMode = true;
-        recording = false;
-        recordIndicator.SetActive(false);
-        recordButton.interactable = true;
-        recordButtonLabel.text = "播放";
-        recordingThought.text = "";
-        RefreshWaveforms(0);
-    }
-
+    public void EnterReplayMode() { RestoreState(); }
     private IEnumerator PlayReplay()
     {
-        recordButton.interactable = false;
-        recordButtonLabel.text = "播放中…";
-
-        int thoughtIndex = Mathf.Min(replayCount, ReplayThoughts.Length - 1);
-        recordingThought.text = ReplayThoughts[thoughtIndex];
-
-        replayCount++;
-        RefreshWaveforms(Mathf.Min(replayCount, waveformLayers.Length));
-
+        if (recordButton != null) recordButton.interactable = false;
+        if (recordButtonLabel != null) recordButtonLabel.text = "播放中…";
+        if (recordingThought != null) recordingThought.text = ReplayLines[Mathf.Clamp(LoopState.ReplayCount - 1, 0, 2)];
+        RefreshWaveforms();
         float duration = 5f;
-
-        if (replayAudio != null && replayAudio.clip != null)
-        {
-            replayAudio.Play();
-            duration = replayAudio.clip.length;
-        }
-
+        if (replayAudio != null && replayAudio.clip != null) { replayAudio.Play(); duration = replayAudio.clip.length; }
         yield return new WaitForSecondsRealtime(duration);
-
-        recordButtonLabel.text = "重播";
-        recordButton.interactable = true;
-        replayRoutine = null;
+        replayRoutine = null; CompletedReplayCount++; RefreshAvailability();
     }
-
-    private void RefreshWaveforms(int visibleLayers)
+    private void RefreshWaveforms()
     {
+        // 原版回放从空波形开始，按本段重播次数逐层叠加；保留一周目录制痕迹。
+        int layers = PlaybackMode ? LoopState.ReplayCount
+            : Mathf.Max(Mathf.RoundToInt(Read("recording.takes")), LoopState.ReplayCount);
         for (int i = 0; i < waveformLayers.Length; i++)
-        {
-            waveformLayers[i].SetActive(i < visibleLayers);
-        }
+            if (waveformLayers[i] != null) waveformLayers[i].SetActive(i < layers);
     }
-
-    private void OnDisable()
+    protected override void CancelInput()
     {
-        if (replayRoutine == null)
-        {
-            return;
-        }
-
-        StopCoroutine(replayRoutine);
-        replayRoutine = null;
-
-        if (replayAudio != null)
-        {
-            replayAudio.Stop();
-        }
-
-        recordButtonLabel.text = "重播";
-        recordButton.interactable = true;
+        recording = false;
+        if (replayRoutine != null) { StopCoroutine(replayRoutine); replayRoutine = null; }
+        if (replayAudio != null) replayAudio.Stop();
+        RefreshAvailability();
     }
 }

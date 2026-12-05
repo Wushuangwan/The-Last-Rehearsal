@@ -71,22 +71,24 @@ public static class A0Validation
         Check(s.CurrentLoop == 2 && s.OldCount(ObjectId.Mirror) == 3 && s.CurrentLoopOldCount(ObjectId.Mirror) == 0 && s.ReadNumber(ObjectId.Mirror, "reflection.offset") == 0.45f, "换周目保留旧痕迹并清本周计数");
         int events = 0; s.NewActionCompleted += _ => events++;
         Check(s.TryCompleteNewAction(ObjectId.Mirror) && !s.TryCompleteNewAction(ObjectId.Mirror) && events == 1, "新完成幂等，事件仅一次");
-        Check(s.NewActionCount == 0 && s.ProgressLightCount == 0 && !s.CanEnterStage, "镜子单独完成，不计四选三和进度灯");
+        Check(s.NewActionCount == 1 && s.ProgressLightCount == 1 && !s.CanEnterStage, "镜子单独完成计一项并亮一格，不足三项不能上场");
         Check(!s.TryCompleteNewAction((ObjectId)99) && !s.TryNavigate((SceneId)99, 0), "非法枚举安全拒绝");
         Check(s.TryNavigate(SceneId.Recording, 0) && s.TryWriteNumber(ObjectId.Microphone, "hold.progress", 0.4f), "二周目支持无序导航与中断进度");
         s.TryNavigate(SceneId.Mirror, 0); s.TryNavigate(SceneId.Recording, 0);
         Check(s.ReadNumber(ObjectId.Microphone, "hold.progress") == 0.4f, "离开/返回保留中途进度");
-        for (int omitted = 1; omitted <= 4; omitted++)
+        for (int omittedA = 0; omittedA < 4; omittedA++)
+        for (int omittedB = omittedA + 1; omittedB < 5; omittedB++)
         {
+            string omitted = omittedA + "-" + omittedB;
             var c = SecondLoop();
-            for (int i = 1; i <= 4; i++)
+            for (int i = 0; i < 5; i++)
             {
-                if (i == omitted) continue;
+                if (i == omittedA || i == omittedB) continue;
                 c.TryNavigate(SceneCatalog.SceneFor((ObjectId)i), 0);
                 Check(c.TryCompleteNewAction((ObjectId)i), $"组合{omitted}：物件{i}首次完成");
                 if (c.NewActionCount < 3) Check(!c.CanEnterStage && !c.CanNavigate(SceneId.StageClose, 0), $"组合{omitted}：仅{c.NewActionCount}项不可上场");
             }
-            Check(c.NewActionCount == 3 && c.ProgressLightCount == 3 && c.CanEnterStage && c.TryNavigate(SceneId.StageClose, 0), $"四选三组合 {omitted} 可由玩家进入舞台");
+            Check(c.NewActionCount == 3 && c.ProgressLightCount == 3 && c.CanEnterStage && c.TryNavigate(SceneId.StageClose, 0), $"五选三组合 {omitted} 可由玩家进入舞台");
             Check(c.TryAdvance(GamePhase.PerformanceChoice) && c.TryAdvance(GamePhase.Performance), $"组合{omitted}：重演阶段合法");
             Check(c.CurrentLoop == 2 && c.NewActionCount == 3 && !c.PerformanceContinue, $"组合{omitted}：重演不清物件进度");
             c.TryAdvance(GamePhase.PerformanceChoice); c.TryAdvance(GamePhase.PerformanceContinue);
@@ -100,8 +102,8 @@ public static class A0Validation
             Check(c.CurrentLoop == 1 && c.NewActionCount == 0 && c.OldActionCount == 0 && !c.PerformanceContinue, $"组合{omitted}：新游戏清除全部运行状态");
         }
         var all = SecondLoop();
-        for (int i = 1; i <= 4; i++) { all.TryNavigate(SceneCatalog.SceneFor((ObjectId)i), 0); all.TryCompleteNewAction((ObjectId)i); }
-        Check(all.NewActionCount == 4 && all.ProgressLightCount == 3, "完成四项时依然只亮三格灯");
+        for (int i = 0; i < 5; i++) { all.TryNavigate(SceneCatalog.SceneFor((ObjectId)i), 0); all.TryCompleteNewAction((ObjectId)i); }
+        Check(all.NewActionCount == 5 && all.ProgressLightCount == 3, "完成五项时依然只亮三格灯");
         Check(!all.CanNavigate(SceneId.StageWide, 0), "二周目准备不能绕过近景演出直去谢幕");
     }
     private static void ValidateAssets()

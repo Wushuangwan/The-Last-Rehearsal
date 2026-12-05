@@ -15,6 +15,11 @@ MonoBehaviour:
   firstLoopRequiredActions: 0300000003000000000000000000000000000000
   fadeSeconds: 0.45
   prologueFreezeSeconds: 2
+  skipFirstLoopInterlude: 0
+  keywordBlankSeconds: 3
+  replayTimeoutSeconds: 25
+  loopEndTimeoutSeconds: 15
+  loopEndFreezeSeconds: 3
   prologueLines:
   - "\u706F\u4EAE\u4E86\u3002"
   - "\u6211\u7AD9\u5728\u821E\u53F0\u4E2D\u592E\u3002"

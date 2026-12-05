@@ -16,7 +16,29 @@ public sealed class DialoguePresenter : MonoBehaviour
     private Action finished;
     public bool IsRunning => running;
 
-    private void Awake() { nextButton.onClick.AddListener(Next); }
+    private Canvas panelCanvas;
+    private void Awake()
+    {
+        nextButton.onClick.AddListener(Next);
+        // 物件场景使用独立 Canvas；字幕需独立排序并保留原生 UI 射线命中。
+        panelCanvas = panel.GetComponent<Canvas>();
+        if (panelCanvas == null) panelCanvas = panel.AddComponent<Canvas>();
+        panelCanvas.overrideSorting = true;
+        if (panel.GetComponent<GraphicRaycaster>() == null) panel.AddComponent<GraphicRaycaster>();
+    }
+    private void BringPanelToFront()
+    {
+        var root = GetComponentInParent<Canvas>().rootCanvas;
+        panelCanvas.sortingLayerID = root.sortingLayerID;
+        int order = root.sortingOrder;
+        foreach (var canvas in FindObjectsOfType<Canvas>())
+            if (canvas != panelCanvas && canvas.sortingLayerID == root.sortingLayerID)
+                order = Mathf.Max(order, canvas.sortingOrder);
+        panel.transform.SetAsLastSibling();
+        // 嵌套 Canvas 首次激活会重新继承排序，因此在激活后明确覆盖。
+        panelCanvas.overrideSorting = true;
+        panelCanvas.sortingOrder = order + 1;
+    }
     public void Show(string id, string speaker, string[] content, Action onFinished = null, bool stopAtLastLine = false)
     {
         Clear();
@@ -25,7 +47,7 @@ public sealed class DialoguePresenter : MonoBehaviour
         if (lines.Length == 0) { Finish(); return; }
         running = true;
         GameManager.EnsureInstance().SetDialogueInputLocked(true);
-        panel.SetActive(true); speakerText.text = speaker;
+        panel.SetActive(true); BringPanelToFront(); speakerText.text = speaker;
         Draw();
     }
     public void Next()

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-public class RecordingHoldInteraction : MonoBehaviour
+public class RecordingHoldInteraction : InteractiveObjectBehaviour
 {
     [SerializeField] private GameObject recordButton;
     [SerializeField] private GameObject continueHoldArea;
@@ -11,111 +11,70 @@ public class RecordingHoldInteraction : MonoBehaviour
     [SerializeField] private TMP_Text holdLabel;
     [SerializeField] private TMP_Text recordingThought;
     [SerializeField] private UnityEvent onNewActionCompleted;
-    [SerializeField] private bool testSecondLoop;
-
-    private const float PauseStart = 1f;
-    private const float PauseEnd = 3f;
-    private const float FinishTime = 4f;
-
+    protected override ObjectId Id => ObjectId.Microphone;
+    private const float PauseStart = 1f, PauseEnd = 3f, FinishTime = 4f;
     private float elapsed;
-    private bool secondLoop;
     private bool holding;
-    private bool completed;
-
-    private void Start()
+    private CanvasGroup holdInput;
+    private void Awake()
     {
-        if (testSecondLoop)
+        if (continueHoldArea != null)
         {
-            EnterSecondLoop();
+            holdInput = continueHoldArea.GetComponent<CanvasGroup>();
+            if (holdInput == null) holdInput = continueHoldArea.AddComponent<CanvasGroup>();
         }
     }
-
-    public void EnterSecondLoop()
+    protected override void RestoreState()
     {
-        if (secondLoop)
-        {
-            return;
-        }
-
-        secondLoop = true;
-        recordButton.SetActive(false);
-        continueHoldArea.SetActive(true);
-        holdProgress.fillAmount = 0f;
-        holdLabel.text = "按住继续";
-        recordingThought.text = "";
+        elapsed = LoopState.MicContinueAction ? FinishTime : Mathf.Clamp01(Read("hold.progress")) * FinishTime;
+        holding = false; RefreshFeedback(); RefreshAvailability();
     }
-
+    protected override void RefreshAvailability()
+    {
+        if (continueHoldArea != null) continueHoldArea.SetActive(SecondLoop);
+        if (holdInput != null)
+        {
+            holdInput.interactable = CanUse && SecondLoop && !LoopState.MicContinueAction;
+            holdInput.blocksRaycasts = holdInput.interactable;
+        }
+        // 协作者原版：二周目隐藏录音按钮，在原位置显示长按续接区。
+        if (recordButton != null) recordButton.SetActive(!SecondLoop);
+    }
+    public void EnterSecondLoop() { RestoreState(); }
     public void BeginHold()
     {
-        if (!secondLoop || completed)
-        {
-            return;
-        }
-
-        holding = true;
-        holdLabel.text = "继续按住";
-        RefreshFeedback();
+        if (!CanUse || !SecondLoop || LoopState.MicContinueAction) return;
+        holding = true; RefreshFeedback();
     }
-
     public void ReleaseHold()
     {
-        if (!holding)
-        {
-            return;
-        }
-
-        holding = false;
-        holdLabel.text = "按住续接";
+        holding = false; RefreshFeedback();
     }
-
     private void Update()
     {
-        if (!holding)
-        {
-            return;
-        }
-
+        if (!holding) return;
+        if (!CanUse || !SecondLoop) { ReleaseHold(); return; }
         elapsed = Mathf.Min(elapsed + Time.unscaledDeltaTime, FinishTime);
+        Save("hold.progress", elapsed / FinishTime);
         RefreshFeedback();
-
-        if (elapsed >= FinishTime)
-        {
-            completed = true;
-            holding = false;
-            holdLabel.text = "已完成";
-            onNewActionCompleted?.Invoke();
-        }
+        if (elapsed < FinishTime) return;
+        holding = false;
+        if (CompleteNew()) onNewActionCompleted?.Invoke();
+        RefreshFeedback();
     }
-
     private void RefreshFeedback()
     {
-        // 进度在两秒停顿期间保持不动，仍需继续按住。
-        float progressTime = Mathf.Min(elapsed, PauseStart)
-            + Mathf.Max(0f, elapsed - PauseEnd);
-        holdProgress.fillAmount = progressTime
-            / (PauseStart + FinishTime - PauseEnd);
-
-        if (elapsed < PauseEnd)
-        {
-            recordingThought.text = "我刚才……";
-        }
-        else if (elapsed < FinishTime)
-        {
-            recordingThought.text = "我刚才……忘词了。";
-        }
-        else
-        {
-            recordingThought.text = "我刚才……忘词了。\n但我还可以继续说下去。";
-        }
+        float progress = Mathf.Min(elapsed, PauseStart) + Mathf.Max(0, elapsed - PauseEnd);
+        if (holdProgress != null) holdProgress.fillAmount = progress / (PauseStart + FinishTime - PauseEnd);
+        if (holdLabel != null) holdLabel.text = LoopState.MicContinueAction ? "已完成" : holding ? "继续按住" : elapsed > 0 ? "按住续接" : "按住继续";
+        if (!SecondLoop || recordingThought == null) return;
+        recordingThought.text = elapsed <= 0 && !holding ? "" : elapsed < PauseEnd ? "我刚才……" : elapsed < FinishTime
+            ? "我刚才……忘词了。" : "我刚才……忘词了。\n但我还可以继续说下去。";
     }
-
-    private void OnDisable()
-    {
-        ReleaseHold();
-    }
+    protected override void CancelInput() { ReleaseHold(); }
+    // 旧场景已绑定此事件；正式完成路径也会直接上报，公共接口保证幂等。
     public void ReportMicrophoneNewAction()
     {
-        bool accepted = LoopState.TryCompleteNewAction(ObjectId.Microphone);
-        Debug.Log($"麦克风完成上报：{accepted}，周目：{LoopState.CurrentLoop}，阶段：{LoopState.Phase}", this);
+        if (CanUse && elapsed >= FinishTime) LoopState.TryCompleteNewAction(Id);
     }
 }

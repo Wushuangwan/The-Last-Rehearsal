@@ -2,8 +2,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>七场景共享 Canvas 表现。这里只实现 A0 和开场，不伪装 B 的真实交互已完成。</summary>
-public sealed class SceneHud : MonoBehaviour
+/// <summary>七场景共享 Canvas、准备区导航和一周目剧情入口。</summary>
+public sealed partial class SceneHud : MonoBehaviour
 {
     [SerializeField] private Text heading;
     [SerializeField] private Text status;
@@ -18,9 +18,11 @@ public sealed class SceneHud : MonoBehaviour
     [SerializeField] private Image[] progressLights;
     [SerializeField] private DialoguePresenter dialogue;
     [SerializeField] private CanvasGroup stageShade;
+    private Canvas navigationCanvas;
     private Button previewEntry;
     private Button previewPrevious;
     private bool prologueStarted;
+    private FirstLoopNarrative narrative;
     private GameManager manager;
     private static readonly Color Gold = new Color(0.84f, 0.69f, 0.43f);
     private static readonly Color Dim = new Color(0.27f, 0.27f, 0.25f);
@@ -40,6 +42,12 @@ public sealed class SceneHud : MonoBehaviour
         }
         while (manager.IsBusy) yield return null;
         Refresh();
+        if (!manager.IsScenePreview && (LoopState.Phase == GamePhase.KeywordFailure
+            || LoopState.Phase == GamePhase.Replay || LoopState.Phase == GamePhase.LoopEnd))
+        {
+            narrative = gameObject.AddComponent<FirstLoopNarrative>();
+            narrative.Initialize(manager, dialogue, hint, primary, stageShade);
+        }
     }
     private void OnDisable()
     {
@@ -53,7 +61,7 @@ public sealed class SceneHud : MonoBehaviour
         if (manager == null) return;
         if (previewEntry != null)
         {
-            previewEntry.gameObject.SetActive(!manager.IsScenePreview);
+            previewEntry.gameObject.SetActive(!manager.IsScenePreview && (LoopState.Phase == GamePhase.Menu || LoopState.Phase == GamePhase.Preparation || LoopState.Phase == GamePhase.SecondLoopPreparation));
             previewEntry.interactable = !manager.IsBusy && !LoopState.InputLocked;
         }
         if (previewPrevious != null) previewPrevious.gameObject.SetActive(manager.IsScenePreview);
@@ -64,6 +72,7 @@ public sealed class SceneHud : MonoBehaviour
         status.text = phase == GamePhase.Menu ? "最后一遍排练  /  THE LAST REHEARSAL" : $"第 {LoopState.CurrentLoop} 周目    ·    {PhaseLabel(phase)}";
         bool exploring = phase == GamePhase.SecondLoopPreparation || phase == GamePhase.EndingExplore;
         if (navigationRoot != null) navigationRoot.SetActive(exploring);
+        if (exploring) RefreshNavigationLayer();
         for (int i = 0; i < navigation.Length; i++)
         {
             navigation[i].gameObject.SetActive(exploring);
@@ -74,11 +83,11 @@ public sealed class SceneHud : MonoBehaviour
             progressLights[i].gameObject.SetActive(LoopState.CurrentLoop == 2);
             progressLights[i].color = i < LoopState.ProgressLightCount ? Gold : Dim;
         }
-        menu.gameObject.SetActive(phase != GamePhase.Menu);
+        menu.gameObject.SetActive(phase != GamePhase.Menu && phase != GamePhase.KeywordFailure && phase != GamePhase.Replay && phase != GamePhase.LoopEnd);
         menu.interactable = !manager.IsBusy && !LoopState.InputLocked;
         primary.gameObject.SetActive(true);
         primary.interactable = !manager.IsBusy && !LoopState.InputLocked;
-        developmentNote.text = "程序 A · 公共底座 / 开场原型   |   物件交互待程序 B 接入";
+        developmentNote.text = "七场景联调 · 一周目剧情 / 二周目交互";
         if (phase == GamePhase.Menu)
         {
             heading.text = "最后一遍排练";
@@ -98,20 +107,73 @@ public sealed class SceneHud : MonoBehaviour
             int required = manager.Settings.RequiredActions(LoopState.CurrentScene);
             var objectId = (ObjectId)((int)LoopState.CurrentScene - 2);
             int count = LoopState.GetCurrentLoopOldActionCount(objectId);
-            hint.text = required > 0 ? $"准备 · {SceneCatalog.Label(LoopState.CurrentScene)}\n已报告操作 {count} / {required}。等待真实交互完成。" : "本页旧操作入口待 B 挂接。当前不额外设定强制次数，可前往下一页。";
+            hint.text = required > 0 ? $"准备 · {SceneCatalog.Label(LoopState.CurrentScene)}\n完成操作 {count} / {required}。" : "可以操作物件，也可以前往下一处。";
             primaryLabel.text = LoopState.CurrentScene == SceneId.Lighting ? "走向舞台" : "前往下一处";
             primary.interactable = manager.CanNavigate((SceneId)((int)LoopState.CurrentScene + 1));
         }
         else if (phase == GamePhase.SecondLoopPreparation)
         {
-            hint.text = $"不必按原来的顺序。\n关键行动 {LoopState.NewActionCount} / 4 · 镜子不计门槛";
-            primaryLabel.text = "走向舞台";
+            hint.text = $"{SecondLoopHint()}\n关键行动 {LoopState.NewActionCount} / 5 · 任意完成3项可上场";
+            primaryLabel.text = LoopState.CanEnterStage ? "走向舞台" : $"走向舞台（还需 {Mathf.Max(0, 3 - LoopState.NewActionCount)} 项）";
             primary.interactable = manager.CanNavigate(SceneId.StageClose);
+        }
+        else if (phase == GamePhase.KeywordFailure || phase == GamePhase.Replay || phase == GamePhase.LoopEnd)
+        {
+            if (narrative == null) hint.text = "舞台安静下来。";
+            primary.gameObject.SetActive(false);
         }
         else
         {
-            hint.text = "此阶段的合法路由已建立；具体剧情演出在 A2 / A3 接续实现。";
+            hint.text = phase == GamePhase.EndingExplore ? "物件与录音还保留着。现在可以离开。" : "二周目舞台演出与结尾将在下一阶段接续。";
             primary.gameObject.SetActive(false);
+        }
+    }
+    // 录音页原版波形区域会覆盖右侧导航；仅提升导航层级，保留物件布局。
+    private void RefreshNavigationLayer()
+    {
+        if (navigationRoot == null) return;
+        var root = GetComponentInParent<Canvas>().rootCanvas;
+        if (navigationCanvas == null)
+        {
+            navigationCanvas = navigationRoot.GetComponent<Canvas>();
+            if (navigationCanvas == null) navigationCanvas = navigationRoot.AddComponent<Canvas>();
+            if (navigationRoot.GetComponent<GraphicRaycaster>() == null)
+                navigationRoot.AddComponent<GraphicRaycaster>();
+        }
+        int order = root.sortingOrder;
+        foreach (var canvas in FindObjectsOfType<Canvas>())
+            if (canvas != root && !canvas.transform.IsChildOf(root.transform)
+                && canvas.sortingLayerID == root.sortingLayerID)
+                order = Mathf.Max(order, canvas.sortingOrder);
+        navigationCanvas.overrideSorting = true;
+        navigationCanvas.sortingLayerID = root.sortingLayerID;
+        navigationCanvas.sortingOrder = order + 1;
+    }
+    // 操作提示只说明协作者已有的动作，不新增剧情文案或完成方式。
+    private static string SecondLoopHint()
+    {
+        switch (LoopState.CurrentScene)
+        {
+            case SceneId.Mirror:
+                return LoopState.MirrorCompleted ? "镜面已移开，已计入上场进度。"
+                    : "提示：按住镜面向左拖到尽头，再松手。";
+            case SceneId.Script:
+                return LoopState.ScriptNewAction ? "词条已放好。"
+                    : LoopState.ReadNumber(ObjectId.Script, "script.margin") > 0
+                    ? "提示：把任意词条拖到页边放置区。"
+                    : "提示：点击页角“翻页”，再拖放任意词条。";
+            case SceneId.Metronome:
+                return LoopState.MetronomeStopped ? "已完成：节拍器停止后的长按。"
+                    : LoopState.ReadNumber(ObjectId.Metronome, "metronome.stopped") > 0
+                    ? "提示：连续按住长按区2秒，松手需重新开始。"
+                    : "提示：先点击停止，再连续按住长按区2秒。";
+            case SceneId.Recording:
+                return LoopState.MicContinueAction ? "已完成：录音长按续接。"
+                    : "提示：长按累计4秒，中间停顿也请按住；可松手续接。";
+            case SceneId.Lighting:
+                return LoopState.SpotlightWidened ? "光束已扩大，完成后保持当前范围。"
+                    : "提示：向右拖动光束边缘手柄，扩大照亮范围。";
+            default: return "可自由选择物件，完成任意三项关键行动。";
         }
     }
     // 复用源 Prefab 的按钮样式；只创建预览导航，不创建物件或完成报告。
